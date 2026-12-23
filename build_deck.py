@@ -193,7 +193,7 @@ for p in ph_sel:
     seen.add(fold(p["pr"])); per[p["parent"]] += 1; out.append(p)
 phrases_out = out[:MAX_PHRASES]
 
-# ---------- Capacchi's modern spellings (essential words only) ----------
+# ---------- Capacchi's modern spellings ----------
 def cap_forms(s):
     """'†a, *b' -> ['a (antiquato)', 'b (raro)']"""
     marks = {"†": " (antiquato)", "*": " (raro)"}
@@ -206,9 +206,9 @@ for line in (ROOT / "capacchi.txt").read_text().splitlines():
     same, _, other = forms.partition("~")
     refs = [f"vol. {v}, scansione p. {p}" for v, p in (x.strip().split("/") for x in pages.split(","))]
     capacchi[pr.strip()] = (cap_forms(same), cap_forms(other), "Capacchi, " + "; ".join(refs))
-assert set(capacchi) == {n["pr"] for n in t1}, set(capacchi) ^ {n["pr"] for n in t1}
+assert {n["pr"] for n in t1} <= set(capacchi) <= {n["pr"] for n in words}, set(capacchi) - {n["pr"] for n in words}
 for n in words:
-    same, other, ref = capacchi[n["pr"]] if n["tier"] == 1 else ([], [], "")
+    same, other, ref = capacchi.get(n["pr"], ([], [], ""))
     n["cap"], n["capd"], n["capsrc"] = [x for x in same if x != n["pr"]], other, ref
 
 # ---------- Anki ----------
@@ -231,7 +231,7 @@ P = genanki.Model(1784201857, "Parmigiano – espressione",
     templates=[{"name": "Parmigiano → Italiano", "qfmt": "<div class=w>{{Parmigiano}}</div>",
       "afmt": "{{FrontSide}}<hr id=answer><div class=w style='font-size:26px'>{{Italiano}}</div>{{#Definizione}}<div class=d>{{Definizione}}</div>{{/Definizione}}<div class=s>{{Parola}} · {{Fonte}}</div>"}], css=CSS)
 ABOUT = """Vocabolario di base del dialetto parmigiano, dal <i>Vocabolario parmigiano-italiano</i> di Carlo Malaspina (1856–59), database digitale di FuoriFuoco APS (mocodit.fuorifuocoaps.org).
-Per le parole essenziali, le forme segnate <b>(Capacchi)</b> vengono dal <i>Dizionario italiano-parmigiano</i> di Guglielmo Capacchi (Artegrafica Silva, 1992).
+Le forme segnate <b>(Capacchi)</b> vengono, con il permesso, dal <i>Dizionario italiano-parmigiano</i> di Guglielmo Capacchi (Artegrafica Silva, 1992).
 Grafia ottocentesca: <b>oeu</b> = eu francese; <b>é</b> chiusa, <b>è</b> aperta; <b>n'n</b>, <b>s'c</b>: le due lettere si pronunciano staccate."""
 NAMES = {1: "Parmigiano::1 Essenziali", 2: "Parmigiano::2 Parole comuni", 3: "Parmigiano::3 Altre parole", 4: "Parmigiano::4 Espressioni"}
 decks = {0: genanki.Deck(1784201800, "Parmigiano", ABOUT)}
