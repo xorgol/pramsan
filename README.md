@@ -4,7 +4,7 @@
 
 Two ways to learn *parmigiano*, the dialect of Parma, Italy, based on Carlo Malaspina's *Vocabolario parmigiano-italiano* (Parma, 1856–59):
 
-- **Web app** with short, Duolingo-style lessons: 194 lessons with multiple choice, matching, typing and idioms to assemble, plus spaced review and a searchable dictionary of about 5,000 entries. Progress stays in your browser: no account, no tracking.
+- **Web app** with short, Duolingo-style lessons: 194 lessons with multiple choice, matching, typing and idioms to assemble, plus spaced review and a searchable dictionary of about 5,000 entries. Progress stays in your browser: no account, no tracking. It can be installed as an app (PWA) and then works offline.
 - **Anki deck** with 5,015 notes and 8,530 cards, from essential words to idioms. The same content is in [parmigiano.csv](parmigiano.csv).
 
 Both teach the dialect through Italian, so you need some Italian to use them.
@@ -49,6 +49,6 @@ python3 -m http.server -d docs
 | `essenziali.txt`, `altre_parole.txt`, `espressioni.txt` | Hand-made selections: edit these |
 | `capacchi.txt` | Capacchi's forms, used with permission |
 | `build_deck.py` | Generates `parmigiano.apkg`, `parmigiano.csv` and `docs/data.json` |
-| `docs/` | The web app: plain HTML, CSS and JavaScript, no dependencies |
+| `docs/` | The web app: plain HTML, CSS and JavaScript, no dependencies. `sw.js` keeps an offline copy: add any new file to its list |
 
 Re-importing a rebuilt deck keeps your Anki progress, except for words whose spelling or main translation changed.

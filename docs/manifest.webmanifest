@@ -1,0 +1,18 @@
+{
+  "id": "/pramsan/",
+  "name": "Pramsan – impara il dialetto parmigiano",
+  "short_name": "Pramsan",
+  "description": "Lezioni brevi per imparare il dialetto parmigiano, dal vocabolario di Carlo Malaspina (1856–59).",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8fd",
+  "theme_color": "#5b3a94",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

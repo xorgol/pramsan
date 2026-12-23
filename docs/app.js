@@ -22,6 +22,14 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const dayKey = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// ---------- install and offline use ----------
+let installEvent = null;                         // set only where the browser offers its own install dialog
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const showInstall = () => { const b = $('#install'); if (b) b.hidden = !installEvent; };
+window.addEventListener('beforeinstallprompt', e => { installEvent = e; showInstall(); });
+window.addEventListener('appinstalled', () => { installEvent = null; showInstall(); });
+navigator.serviceWorker?.register('sw.js').catch(() => { /* the site works without it */ });
+
 // ---------- progress, kept in this browser only ----------
 const KEY = 'pramsan-v1';
 const fresh = () => ({ done: {}, srs: {}, xp: 0, streak: 0, last: '', tab: 0 });
@@ -150,10 +158,17 @@ function info() {
     h('h2', null, 'Cosa tenere presente'),
     h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione.'),
     h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto.'),
+    ...(installed() ? [] : [
+      h('h2', null, 'Installa l’app'),
+      h('p', null, 'Puoi aggiungere Pramsan al telefono o al computer: si apre come un’app e funziona anche senza connessione.'),
+      h('button.btn', { id: 'install', hidden: !installEvent, onclick: () => { installEvent?.prompt(); installEvent = null; showInstall(); } }, 'Installa'),
+      h('ul', null,
+        h('li', null, h('b', null, 'iPhone e iPad'), ': in Safari tocca Condividi, poi «Aggiungi alla schermata Home». L’app installata parte da zero, senza i progressi già fatti in Safari: meglio installarla prima di cominciare.'),
+        h('li', null, h('b', null, 'Android e computer'), ': se non vedi il pulsante, cerca «Installa» o «Aggiungi a schermata Home» nel menu del browser.'))]),
     h('h2', null, 'Anche in Anki'),
     h('p', null, 'Le stesse parole sono disponibili come mazzo di 8.530 carte: ', a(REPO + '/raw/main/parmigiano.apkg', 'scarica il mazzo Anki'), '. Il codice di questa app è ', a(REPO, 'su GitHub'), '.'),
     h('h2', null, 'I tuoi progressi'),
-    h('p', null, 'Restano solo in questo browser: niente account, niente tracciamento.'),
+    h('p', null, 'Restano solo su questo dispositivo: niente account, niente tracciamento.'),
     h('button.btn.ghost', { onclick: () => ask('Cancellare i progressi?', 'Lezioni, punti e ripassi verranno azzerati. Non si può annullare.', ['Cancella tutto', () => { S = fresh(); save(); location.hash = '#impara'; }], ['Annulla', null, true]) }, 'Cancella i progressi'))];
 }
 
