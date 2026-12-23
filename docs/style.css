@@ -1,10 +1,9 @@
-@font-face{font-family:"Bodoni Moda";font-weight:700;font-display:swap;src:url(fonts/bodoni-moda-700.woff2) format("woff2")}
 :root{color-scheme:light dark;
   --bg:#faf8fd;--card:#fff;--ink:#261a3d;--soft:#675b7e;--line:#ddd4ea;
   --violet:#5b3a94;--violet-deep:#42276f;--tint:#ece4f8;--on:#fff;
   --yellow:#f4c430;--yellow-deep:#c99a0c;--on-yellow:#35270a;
   --ok:#1f7a4a;--ok-bg:#dff3e6;--no:#b02e2e;--no-bg:#fbe3e0;
-  --display:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif}
+  --display:Georgia,"Noto Serif",serif}
 @media (prefers-color-scheme:dark){:root{
   --bg:#17111f;--card:#221a2e;--ink:#f0eaf8;--soft:#b3a6c7;--line:#3c304e;
   --violet:#a585dd;--violet-deep:#7a5ab5;--tint:#33264a;--on:#1b1128;
@@ -40,7 +39,7 @@ nav a[aria-current]{color:var(--violet);background:var(--tint)}
 .unit header span{font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .path{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:16px;justify-items:center}
 .path li{transform:translateX(calc(var(--x)*min(17vw,105px)))}
-.node{width:74px;height:68px;border-radius:50%;border:0;background:var(--tint);color:var(--soft);box-shadow:0 7px 0 var(--line);font:700 1.5rem var(--display);display:grid;place-items:center;transition:transform .08s,box-shadow .08s}
+.node{width:74px;height:68px;border-radius:50%;border:0;background:var(--tint);color:var(--soft);box-shadow:0 7px 0 var(--line);font-weight:700;font-size:1.4rem;display:grid;place-items:center;transition:transform .08s,box-shadow .08s}
 .node:active{transform:translateY(5px);box-shadow:0 2px 0 var(--line)}
 .node.done{background:var(--yellow);color:var(--on-yellow);box-shadow:0 7px 0 var(--yellow-deep)}
 .node.next{background:var(--violet);color:var(--on);box-shadow:0 7px 0 var(--violet-deep),0 0 0 7px var(--tint)}

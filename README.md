@@ -40,4 +40,4 @@ python3 -m http.server -d docs
 | `build_deck.py` | Generates `parmigiano.apkg`, `parmigiano.csv` and `docs/data.json` |
 | `docs/` | The web app: plain HTML, CSS and JavaScript, no dependencies |
 
-Re-importing a rebuilt deck keeps your Anki progress, except for words whose spelling or main translation changed. The [Bodoni Moda](https://github.com/indestructible-type/Bodoni) typeface is distributed under the SIL Open Font License 1.1.
+Re-importing a rebuilt deck keeps your Anki progress, except for words whose spelling or main translation changed.
