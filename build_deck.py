@@ -312,9 +312,26 @@ for line in (ROOT / "espressioni.txt").read_text().splitlines():
             w = web(uid, p["pr"], p["it"], 4, src(p["e"]), d=p["d"]); items.append(w)
         w["m"], w["i"] = w["i"], gloss           # m = Malaspina's own rendering
         idioms.setdefault(theme, []).append(uid)
+sentences, theme = collections.OrderedDict(), ""       # completion exercises: t=5, g=[before, answer, after], l=id of the missing word
+lesson_words = {fold(n["pr"]) for n in t1} | set(common)
+for line in (ROOT / "frasi.txt").read_text().splitlines():
+    if line.startswith("## "): theme = line[3:].strip()
+    elif " = " in line and not line.startswith("#"):
+        uid, text, it = line.split(" = ")
+        before, ans, after = re.fullmatch(r"(.*)\[(.+)\](.*)", text).groups()
+        lemma = None if ans.endswith(">") else fold(ans)
+        assert lemma is None or lemma in lesson_words, ("not a lesson word", line)
+        ans = ans.rstrip(">"); s = before + ans + after
+        close = sim(s, by_uid[uid]["lemma"]); assert close > .88, ("too far from the source", s, by_uid[uid]["lemma"], close)
+        old = by_id.get(uid); assert not any(uid in x for x in idioms.values()) and uid not in {x for y in sentences.values() for x in y}, uid
+        w = web(uid, s, it, 5, src(by_uid[uid]), g=[before, ans, after], l=lemma)
+        if old: items[items.index(old)] = {**w, **{k: old[k] for k in ("d",) if k in old}, "m": old["i"]}
+        else: items.append(w)
+        sentences.setdefault(theme, []).append(uid)
 path = [dict(name="Essenziali", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in themes.items()]),
         dict(name="Parole comuni", units=[dict(name=f"Parole comuni {i + 1}", lessons=chunks(u, 8)) for i, u in enumerate(chunks(common, 40))]),
-        dict(name="Espressioni", units=[dict(name=t, lessons=chunks(ids, 5)) for t, ids in idioms.items()])]
+        dict(name="Espressioni", units=[dict(name=t, lessons=chunks(ids, 5)) for t, ids in idioms.items()]),
+        dict(name="Frasi", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in sentences.items()])]
 (ROOT / "docs").mkdir(exist_ok=True)
 (ROOT / "docs/data.json").write_text(json.dumps(dict(items=items, path=path), ensure_ascii=False, separators=(",", ":")))
 print("web app:", len(items), "entries,", [(s["name"], len(s["units"]), sum(len(u["lessons"]) for u in s["units"])) for s in path])

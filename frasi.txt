@@ -1,0 +1,141 @@
+# Sentences for the completion exercises, picked by hand from Malaspina's dictionary.
+#   dictionary uid = sentence with the [missing word] = modern Italian translation (ours)
+# The missing word must be one taught in the word lessons; [word>] marks one that is not.
+# Punctuation is ours, and evident scanning errors are corrected.
+## Che tempo fa
+v1-7 = A fa el [sol]. = C'è il sole.
+v1-7446 = L'è calà el [vent]. = È calato il vento.
+v4-12224 = An tira gnan un spir d' [vent]. = Non tira neanche un filo di vento.
+v4-8908 = A voèul gnir su un [temporal]. = Sta per arrivare un temporale.
+v4-2945 = La [tera] ha sèj. = La terra ha sete.
+v4-12229 = Che [bon] vent v'ha porta chì? = Che buon vento vi ha portato qui?
+v4-8852 = [Temp] e paja madura i nespoi. = Tempo e paglia maturano le nespole.
+v2-4500 = Un [fior] an fa primavera. = Un fiore non fa primavera.
+## Tutti i giorni
+v3-1897 = [Cosa] t' vén in ment? = Che cosa ti viene in mente?
+v3-12054 = Che razza d' trattar è [cost]? = Che modo di fare è questo?
+v1-13248 = [Costa] la ne'm va. = Questa non mi va.
+v3-7232 = Anca costa l'è [foèura] di pe. = Anche questa è fuori dai piedi.
+v2-8838 = An gh'in voèuj pu [dar]. = Non gliene voglio più dare.
+v1-6581 = A n'in voèuj [saver] brisa. = Non ne voglio sapere niente.
+v3-12718 = A m'ha rinchersù d' n'al [véder]. = Mi è dispiaciuto non vederlo.
+v3-7513 = An voèuj miga [pensar] mal. = Non voglio mica pensar male.
+v3-451 = El n'è miga mal da [morir]. = Non è mica un male da morire.
+v1-4725 = La gh' sta [ben]. = Gli sta bene.
+v4-3651 = El sa anca el [Sgnor]. = Lo sa anche il Signore.
+v1-13207 = Tra 'na [cosa] e l'altra. = Tra una cosa e l'altra.
+v3-11244 = La n'è po miga cla [cosa] per la qual. = Non è poi mica questa gran cosa.
+v2-1433 = Quant a s' voèul, nient è [difizil]. = Quando si vuole, niente è difficile.
+v1-4727 = [Quand] la va ben, tutt én brav. = Quando va bene, tutti sono bravi.
+v4-10029 = Toèurla [cme] la vén. = Prenderla come viene.
+v3-3748 = L'ha ancora da [nasser] coll. = Quello deve ancora nascere.
+v4-5834 = El gh'ha lassà [tutt] el spoèuj. = Gli ha lasciato tutto il guardaroba.
+v2-2751 = L'è tutt coll ch'el poèul [ésser]. = È tutto quello che può essere.
+v3-13072 = La n'è [miga] roba robada. = Non è mica roba rubata.
+v1-495 = L'affari n'è [miga] desprà. = L'affare non è mica disperato.
+v3-5627 = An gh'è [dinar] ch' la paga. = Non c'è denaro che la paghi.
+v4-10387 = L'ha [tort] de dla da tutt i tort. = Ha torto marcio.
+## A tavola
+v3-6011 = Bisogna [magnar] de st' pan. = Bisogna mangiare di questo pane.
+v3-6007 = A pan e [acqua]. = A pane e acqua.
+v3-6032 = L'è mei [pan] dur che figh madur. = È meglio pane duro che fico maturo.
+v1-301 = L'[acqua] fa marzir i pai. = L'acqua fa marcire i pali.
+v2-1377 = Un did d' [vén]. = Un dito di vino.
+v4-12100 = El [vén] l'è la tètta di vecc'. = Il vino è il latte dei vecchi.
+v2-7940 = I guaj s' foèughen in t'el [vén]. = I guai si affogano nel vino.
+v1-5805 = El [bon] sta in fond. = Il buono sta in fondo.
+v1-6128 = La botta è in [fond]. = La botte è al fondo.
+v3-4484 = La botta sa semper del so [odor]. = La botte sa sempre del suo odore.
+v1-8929 = Senza [carna] an s' fa goghètta. = Senza carne non si fa baldoria.
+v2-5893 = L'è pu el [fum] ch'el rost. = È più il fumo che l'arrosto.
+v2-6184 = L'è mèi incoèu un [oèuv] che dmàn 'na grassa gallen'na. = È meglio un uovo oggi che una gallina grassa domani.
+v3-6179 = Panza pién'na voèul [arpos]. = Pancia piena vuole riposo.
+v4-66 = Sacch [voèud] an sta in pe. = Sacco vuoto non sta in piedi.
+v3-4640 = [Oli], pevr e sal. = Olio, pepe e sale.
+v4-1812 = L'è pu el scartocc' ch'el [pèver]. = È più il cartoccio che il pepe.
+v2-3643 = Chi [magna] fèla an spuda mela. = Chi mangia fiele non sputa miele.
+v4-14670 = Cost l'è un [zuccher]. = Questo è uno zucchero.
+## Bestie
+v3-7915 = El pèss gross magna el [piccén]. = Il pesce grosso mangia il piccolo.
+v3-218 = Can an [magna] d' can. = Cane non mangia cane.
+v2-11979 = Chi sta con al lov [impara>] a urlar. = Chi sta col lupo impara a urlare.
+v3-7321 = Il pegri contadi, el lov ja [magna]. = Le pecore contate, il lupo le mangia.
+v3-11638 = Ragn d'asen an va in [zel]. = Raglio d'asino non sale in cielo.
+v1-2747 = [Liga>] l'asen dova voèul el patron. = Lega l'asino dove vuole il padrone.
+v4-8462 = El tarfoèuj n'è [miga] fatt per j'asen. = Il trifoglio non è mica fatto per gli asini.
+v1-5298 = [Tutt] il bissi han el so vlenn. = Tutte le bisce hanno il loro veleno.
+v1-13386 = El pu [dur] da rosgar l'è la cova. = Il più duro da rosicchiare è la coda.
+## Corpo e anima
+v1-11211 = Se l'[occ'] an vedda, al coeur an doeula. = Se l'occhio non vede, il cuore non duole.
+v2-608 = Foèura el [dént], l'è fnì el dolor. = Fuori il dente, è finito il dolore.
+v1-4554 = El n'è miga bcòn pr'i so [dent]. = Non è mica boccone per i suoi denti.
+v2-10768 = Largh d' [bocca] e strett d' man. = Largo di bocca e stretto di mano.
+v2-1372 = L'è mei [pèrder] un did che una man. = È meglio perdere un dito che una mano.
+v1-5266 = Chi ha bisogn, slonga la [man]. = Chi ha bisogno allunga la mano.
+v1-275 = Al [sanghev] n'è acqua. = Il sangue non è acqua.
+v1-1564 = Do anmi e un [corp] sol. = Due anime e un corpo solo.
+v1-1544 = In anma e in [corp]. = In anima e corpo.
+v1-8917 = A sèm tutt ad [carna] e d' pela. = Siamo tutti di carne e di pelle.
+v2-5698 = L'è mei frì che [mort]. = È meglio ferito che morto.
+v1-7881 = Bisogna [sentir] tutt dov il campani. = Bisogna sentire tutte e due le campane.
+v3-7127 = Chi ha [pavura] staga a ca. = Chi ha paura stia a casa.
+## Come va il mondo
+v1-1099 = A st' [mond] agh voèul dj'amigh. = A questo mondo ci vogliono amici.
+v1-1137 = L'amor fa [far] de tutt. = L'amore fa fare di tutto.
+v1-1141 = L'[amor] vén da l'util. = L'amore viene dall'utile.
+v2-3003 = La fam fa [far] de gran cosi. = La fame fa fare gran cose.
+v2-1417 = [Tutt] gh'han al sò difett. = Tutti hanno il loro difetto.
+v2-2299 = Tutt il règoli han la so [ecezion]. = Tutte le regole hanno la loro eccezione.
+v2-7091 = Tutt i salem van a [fnir] in gloria. = Tutti i salmi vanno a finire in gloria.
+v3-162 = A gh'è [sotta] la magagna. = C'è sotto la magagna.
+v2-642 = La magagna l'è da [dènter]. = La magagna è dentro.
+v2-5782 = El frontispizi l'è [brutt]. = La facciata è brutta.
+v2-5892 = El [fum] va drè ai bei. = Il fumo va dietro ai belli.
+v4-10776 = A sarì bén vist e [mal] trattà. = Sarete ben visti e trattati male.
+v1-11838 = El [Sgnor] ja fa e po el ja compagna. = Il Signore li fa e poi li accoppia.
+v3-12496 = La [richezza] fa l'om superb. = La ricchezza fa l'uomo superbo.
+v4-4567 = I sold van [adrè] ai sold. = I soldi vanno dietro ai soldi.
+v3-10275 = Chi è [pover] è malvist. = Chi è povero è malvisto.
+v3-5584 = Chi è [padròn] an va pr'acqua. = Chi è padrone non va a prendere l'acqua.
+v1-7474 = La calamitta tira el [ferr]. = La calamita attira il ferro.
+v3-3928 = La nezessità n'ha [lègia]. = La necessità non ha legge.
+v2-11082 = Fatt la [lègia], trovà l'ingann. = Fatta la legge, trovato l'inganno.
+v4-11825 = I vecc' han da [star] da vecc'. = I vecchi devono stare da vecchi.
+v4-11824 = In sa più i [vecc'] che i gioven. = Ne sanno più i vecchi che i giovani.
+## Proverbi e consigli
+v4-14517 = El zoèugh l'è [bell] quand l'è curt. = Il gioco è bello quando è corto.
+v3-12857 = Bisogna rispettar pr' [esser] rispettà. = Bisogna rispettare per essere rispettati.
+v1-12322 = Bisogna [far] cont ad tutt. = Bisogna fare conto di tutto.
+v2-4752 = Chi n' sa far [foèugh] an sa far ca. = Chi non sa fare fuoco non sa fare casa.
+v3-10528 = [Prest] e bén an s' poèul far. = Presto e bene non si può fare.
+v2-1583 = An bisogna miga [dir] tutt. = Non bisogna mica dire tutto.
+v3-10277 = L'è mei [dir] povr a mi che povr a nu. = È meglio dire povero me che poveri noi.
+v4-1968 = Scherza con i fant e lassa star i [sant]. = Scherza coi fanti e lascia stare i santi.
+v4-11859 = El bel [veder] fa bel crèder. = Il bel vedere fa bel credere.
+v2-6911 = Chi 'n sa [comprar] compra gioven. = Chi non sa comprare compra giovane.
+v1-9658 = El castigh d' vòn fa bén a [zènt]. = Il castigo di uno fa bene a cento.
+v3-3403 = [Zént] msuri e un taj sol. = Cento misure e un taglio solo.
+v1-8584 = Un caprízi n'è [mai] pagà. = Un capriccio non è mai pagato.
+v4-2643 = I [tròpp] scruplos an fan mai gnent. = I troppo scrupolosi non fanno mai niente.
+v3-9303 = L'è mei [poch] che nient. = È meglio poco che niente.
+v1-179 = L'è mei sol che [mal] acompagnà. = È meglio soli che male accompagnati.
+v2-10473 = El [Sgnor] dis: jutet ch'at jutarò. = Il Signore dice: aiutati che ti aiuterò.
+v4-570 = Sant in [cesa] e diavl a ca. = Santo in chiesa e diavolo in casa.
+v1-7780 = Chi fila ha una [camisa]. = Chi fila ha una camicia.
+v1-9193 = [Carta] canta e vilan dorma. = Carta canta e villan dorme.
+v2-2024 = [Dottor] vècc' e cerusic gioven. = Dottore vecchio e chirurgo giovane.
+v1-2591 = Chi [ben] sara, ben arva. = Chi chiude bene, apre bene.
+v4-6265 = Chi sta [bén] ne s' moèuva. = Chi sta bene non si muova.
+v3-448 = Chi s' n' ha pr'a mal, so [dann]. = Chi se ne ha a male, suo danno.
+v3-9282 = Un po pr'on, an fa [mal] a nisson. = Un po' per uno non fa male a nessuno.
+v3-13376 = Chi [tropp] la tira, la rompa. = Chi troppo la tira, la rompe.
+v4-8544 = Chi tas an dis [gnènt]. = Chi tace non dice niente.
+v4-8550 = Chi sa tasèr sa [viver]. = Chi sa tacere sa vivere.
+v1-2528 = Chi ha [arta] ha parta. = Chi ha arte ha parte.
+v1-10493 = Più ciacc'ri che [fatt]. = Più chiacchiere che fatti.
+v2-1714 = Dal ditt al [fatt] a gh'è un gran tràtt. = Dal detto al fatto c'è un gran tratto.
+v1-3128 = Omm avisà l'è [mezz] salva. = Uomo avvisato è mezzo salvato.
+v4-2509 = Chi an s' voèul scottar staga [indrè]. = Chi non si vuole scottare stia indietro.
+v1-68 = L'[abit] an fa al monach. = L'abito non fa il monaco.
+v1-12375 = Chi è [content] è matt. = Chi è contento è matto.
+v1-6069 = Chi è bosiader è [lader]. = Chi è bugiardo è ladro.

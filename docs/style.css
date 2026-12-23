@@ -60,6 +60,10 @@ nav a[aria-current]{color:var(--violet);background:var(--tint)}
 .ask{color:var(--soft);font-weight:600;margin:0 0 8px}
 .prompt{font-size:clamp(1.8rem,7vw,2.8rem);margin:0 0 26px;overflow-wrap:anywhere}
 .prompt.it{font-family:inherit;font-size:clamp(1.5rem,5.5vw,2.1rem)}
+.gloss{font-size:1.15rem;margin:0 0 14px}
+.sentence{font-size:clamp(1.5rem,6vw,2.1rem);line-height:1.4;margin:0 0 28px}
+.gap{display:inline-block;min-width:3.2em;text-align:center;border-bottom:3px solid var(--violet);padding:0 .15em}
+.gap.ok{color:var(--ok);border-color:var(--ok)}.gap.no{color:var(--no);border-color:var(--no)}
 .opts{display:grid;gap:12px}
 .opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:13px 16px;min-height:56px;width:100%}
 .opt:hover:not(:disabled){border-color:var(--violet)}
@@ -119,4 +123,5 @@ dialog h2{margin:0 0 8px}
   .in-session nav{display:none}
   .fb>div{flex-direction:column;align-items:stretch;gap:12px}
 }
+@media (max-width:374px){.seg{gap:2px;padding:4px}.seg button{padding:9px 3px;font-size:.82rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -44,10 +44,10 @@ function grade(id, ok) {
 const due = () => Object.keys(S.srs).filter(id => W.has(id) && S.srs[id][1] <= dayKey()).sort((a, b) => S.srs[a][0] - S.srs[b][0]);
 
 // ---------- data ----------
-let D, W, wordPool, idiomPool;
+let D, W, wordPool, idiomPool, sentPool, sentOf;   // sentOf: word id -> sentences that hide it
 const meanings = w => new Set([...w.i.split(','), ...(w.a || [])].map(fold).filter(Boolean));
 const overlap = (a, b) => { const m = meanings(b); return [...meanings(a)].some(x => m.has(x)); };
-const isIdiom = w => w.t === 4;
+const isIdiom = w => w.t === 4, isSent = w => w.t === 5;
 const bare = x => x.replace(/ \(.*\)$/, '');           // "älbor (antiquato)" -> "älbor"
 const capacchi = w => [...(w.k || []), ...(w.kd || [])].map(bare);   // k = same word in his spelling, kd = a different word
 const capLines = w => [w.k && 'Grafia di Capacchi: ', w.kd && 'Capacchi dà un’altra parola: '].map((t, i) => t && h('p.more', null, t, h('b.pr', null, (i ? w.kd : w.k).join(', '))));
@@ -157,7 +157,7 @@ function info() {
       h('li', null, 'Capacchi scrive spesso ', h('b', null, 'ä'), ' dove Malaspina ha ', h('b', null, 'a'), ' (', h('b.pr', null, 'andar'), ', ', h('b.pr', null, 'andär'), '), e ', h('b', null, 'ó'), ' al posto di ', h('b', null, 'oeu'), ' (', h('b.pr', null, 'foèugh'), ', ', h('b.pr', null, 'fógh'), ').')),
     h('h2', null, 'Cosa tenere presente'),
     h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione.'),
-    h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto.'),
+    h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto. Anche le frasi da completare vengono dal suo vocabolario, scelte a mano e tradotte per questa app.'),
     ...(installed() ? [] : [
       h('h2', null, 'Installa l’app'),
       h('p', null, 'Puoi aggiungere Pramsan al telefono o al computer: si apre come un’app e funziona anche senza connessione.'),
@@ -176,8 +176,11 @@ function info() {
 let session = null;
 function start(ids, mode, extra = {}) {
   const ws = ids.map(id => W.get(id)), q = [];
-  const recall = w => ({ k: isIdiom(w) ? 'tiles' : Math.random() < .5 ? 'type' : 'toPr', w });
-  if (mode === 'lesson') {
+  const gap = (w, k = 'gap') => ({ k, w, f: isSent(w) ? w : shuffle(sentOf.get(w.id))[0] });
+  const recall = w => isSent(w) ? (Math.random() < .5 && w.p.split(' ').length > 3 ? { k: 'tiles', w } : gap(w, 'gapType')) : ({ k: isIdiom(w) ? 'tiles' : Math.random() < .5 ? 'type' : 'toPr', w });
+  if (mode === 'lesson' && isSent(ws[0])) {
+    for (let i = 0; i < ws.length; i += 3) { const g = ws.slice(i, i + 3); q.push(...g.map(w => gap(w)), ...shuffle(g).map(recall)); }
+  } else if (mode === 'lesson') {
     for (let i = 0; i < ws.length; i += 3) {
       const g = ws.slice(i, i + 3);
       q.push(...g.filter(w => (w.o || isIdiom(w)) && !S.srs[w.id]).map(w => ({ k: 'intro', w })));
@@ -185,8 +188,9 @@ function start(ids, mode, extra = {}) {
     }
     if (ws.length >= 4) q.push({ k: 'match', ws: shuffle(ws).slice(0, isIdiom(ws[0]) ? 4 : 5) });
     q.push(...shuffle(ws).map(recall));
-  } else if (mode === 'review') q.push(...ws.map(w => (S.srs[w.id]?.[0] ?? 0) < 2 && Math.random() < .5 ? { k: 'toIt', w } : recall(w)));
-  else q.push(...ws.map((w, i) => ({ k: i % 2 ? 'toPr' : 'toIt', w })));
+    q.push(...shuffle(ws.filter(w => sentOf.has(w.id))).slice(0, 2).map(w => gap(w)));   // the new words at work in a sentence
+  } else if (mode === 'review') q.push(...ws.map(w => isSent(w) && (S.srs[w.id]?.[0] ?? 0) < 2 || sentOf.has(w.id) && Math.random() < .35 ? gap(w) : (S.srs[w.id]?.[0] ?? 0) < 2 && Math.random() < .5 ? { k: 'toIt', w } : recall(w)));
+  else q.push(...ws.map((w, i) => isSent(w) ? gap(w) : ({ k: i % 2 ? 'toPr' : 'toIt', w })));
   session = { q, mode, extra, total: q.length, ok: 0, errors: 0, missed: new Set() };
   document.body.classList.add('in-session');
   step();
@@ -213,10 +217,12 @@ function answer(ok, note) {
   if (w && !c.retry && s.mode !== 'test') (s.marks ||= new Map()).set(w.id, (s.marks.get(w.id) ?? true) && ok);
   if (ok) s.ok++; else { s.errors++; if (w) s.missed.add(w); if (s.mode === 'test') s.ok++; else s.q.push({ ...c, retry: true }); }
   const go = h('button.btn', { onclick: step }, 'Continua');
-  const extra = w && [...capLines(w), w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.d && h('p.more', null, w.d), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])];
+  const f = c.f, key = f && W.get(f.l);
+  if (f) { const b = app.querySelector('.gap'); b.textContent = f.g[1]; b.classList.add(ok ? 'ok' : 'no'); b.removeAttribute('aria-label'); }
+  const extra = f ? key && capLines(key) : w && [...capLines(w), w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.d && h('p.more', null, w.d), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])];
   app.append(h(`div.fb.${ok ? 'ok' : 'no'}`, { role: 'status' }, h('div', null, h('div', null,
     h('h2', null, ok ? ['Esatto!', 'Giusto!', 'Ben fatto!'][Math.random() * 3 | 0] : 'Non proprio'),
-    w && (!ok || note) && h('p', null, note ? note + ' ' : '', h('b.pr', null, w.p), ' = ' + w.i), extra), go)));
+    f ? h('p', null, note ? note + ' ' : '', h('b.pr', null, key ? key.p : f.g[1]), key && ' = ' + key.i) : w && (!ok || note) && h('p', null, note ? note + ' ' : '', h('b.pr', null, w.p), ' = ' + w.i), extra), go)));
   go.focus({ preventScroll: true });
 }
 function finish() {
@@ -238,16 +244,34 @@ function finish() {
   s.cur = null; main.focus();
 }
 
+// a sentence with one word missing, and its translation
+const gapHead = f => [h('p.ask', null, 'Completa la frase'), h('p.gloss', null, f.i),
+  h('p.sentence.pr', null, f.g[0], h('span.gap', { 'aria-label': 'parola mancante' }, '\u00a0'), f.g[2])];
 function choice(w, askText, prompt, promptCls, label, optCls) {
+  const btns = options(w, label, optCls);
+  return h('div', null, h('p.ask', null, askText), h(`h1.prompt${promptCls}`, null, prompt), h('div.opts', null, btns));
+}
+function options(w, label, optCls, skip = () => false) {
   const seen = new Set([label(w)]), opts = [w];
-  for (const o of distractors(w, 12)) { if (opts.length === 4) break; if (!seen.has(label(o))) { seen.add(label(o)); opts.push(o); } }
+  for (const o of distractors(w, 12)) { if (opts.length === 4) break; if (!skip(o) && !seen.has(label(o))) { seen.add(label(o)); opts.push(o); } }
   const btns = shuffle(opts).map((o, i) => h(`button.opt${optCls}`, { 'data-id': o.id, onclick: e => {
     if (session.locked) return;
     btns.forEach(b => { b.disabled = true; if (b.dataset.id === w.id) b.classList.add('ok'); });
     if (o !== w) e.currentTarget.classList.add('no');
     answer(o === w);
   } }, h('kbd', { 'aria-hidden': 'true' }, String(i + 1)), label(o)));
-  return h('div', null, h('p.ask', null, askText), h(`h1.prompt${promptCls}`, null, prompt), h('div.opts', null, btns));
+  return btns;
+}
+function typed(head, ok, right) {
+  const inp = h('input.typed', { type: 'text', 'aria-label': 'La tua risposta', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+  const add = c => { const [a, b] = [inp.selectionStart, inp.selectionEnd]; inp.setRangeText(c, a, b, 'end'); inp.focus(); };
+  return h('form', { onsubmit: e => {
+    e.preventDefault(); if (session.locked || !fold(inp.value)) return;
+    const hit = ok.find(x => fold(x) === fold(inp.value)); inp.disabled = true;
+    answer(!!hit, hit && fold(hit) !== fold(right) ? `Va bene anche ${hit}. Qui:` : hit && !ok.some(x => exact(x) === exact(inp.value)) ? 'Occhio agli accenti:' : '');
+  } }, head, inp,
+    h('div.keys', { 'aria-label': 'Lettere accentate' }, [...'àäèéìòóôù\''].map(c => h('button', { type: 'button', onclick: () => add(c) }, c))),
+    h('div.row', null, h('button.btn', { type: 'submit' }, 'Verifica'), h('button.btn.ghost', { type: 'button', onclick: () => { inp.disabled = true; answer(false); } }, 'Non lo so')));
 }
 const kinds = {
   intro: ({ w }) => h('div', null, h('p.ask', null, isIdiom(w) ? 'Nuovo modo di dire' : 'Parola nuova'),
@@ -255,27 +279,26 @@ const kinds = {
     h('button.btn', { onclick: () => { if (session.locked) return; session.locked = true; session.ok++; step(); } }, 'Ho capito')),
   toIt: ({ w }) => choice(w, 'Cosa vuol dire?', w.p, '.pr', o => o.i, ''),
   toPr: ({ w }) => choice(w, 'Come si dice in parmigiano?', w.i, '.it', o => o.p, '.pr'),
-  type: ({ w }) => {
-    const inp = h('input.typed', { type: 'text', 'aria-label': 'La tua risposta', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
-    const add = c => { const [a, b] = [inp.selectionStart, inp.selectionEnd]; inp.setRangeText(c, a, b, 'end'); inp.focus(); };
-    return h('form', { onsubmit: e => {
-      e.preventDefault(); if (session.locked || !fold(inp.value)) return;
-      const ok = accepted(w), hit = ok.find(x => fold(x) === fold(inp.value)); inp.disabled = true;
-      answer(!!hit, hit && fold(hit) !== fold(w.p) ? `Va bene anche ${hit}. Qui:` : hit && !ok.some(x => exact(x) === exact(inp.value)) ? 'Occhio agli accenti:' : '');
-    } }, h('p.ask', null, 'Scrivilo in parmigiano'), h('h1.prompt.it', null, w.i), inp,
-      h('div.keys', { 'aria-label': 'Lettere accentate' }, [...'àäèéìòóôù\''].map(c => h('button', { type: 'button', onclick: () => add(c) }, c))),
-      h('div.row', null, h('button.btn', { type: 'submit' }, 'Verifica'), h('button.btn.ghost', { type: 'button', onclick: () => { inp.disabled = true; answer(false); } }, 'Non lo so')));
+  gap: ({ f }) => {
+    const w = W.get(f.l) || { id: f.id, p: f.g[1], i: f.g[1], t: 2, c: 'verbo' };   // the unlinked ones are all verbs
+    // some entries carry no category: guess it, so that grammar alone doesn't give the answer away
+    const key = { ...w, c: w.c || (/[aei]re$/.test(w.i) ? 'verbo' : ['occ', 'oeuv', 'sgnor'].includes(w.id) ? 's. m.' : w.c) }, there = new Set(f.p.split(/[ ']/).map(fold));
+    const label = o => (o === key ? f.g[1] : o.p).toLowerCase();
+    return h('div', null, gapHead(f), h('div.opts', null, options(key, label, '.pr', o => there.has(fold(o.p)) || o.p.includes(' '))));
   },
+  gapType: ({ f }) => { const key = W.get(f.l); return typed(gapHead(f), [f.g[1], ...(key ? accepted(key) : [])], f.g[1]); },
+  type: ({ w }) => typed([h('p.ask', null, 'Scrivilo in parmigiano'), h('h1.prompt.it', null, w.i)], accepted(w), w.p),
   tiles: ({ w }) => {
-    const right = w.p.split(' '), have = new Set(right.map(fold));
-    const wrong = [...new Set(shuffle(idiomPool).flatMap(o => o.p.split(' ')))].filter(t => fold(t) && !have.has(fold(t))).slice(0, 3);
+    const words = p => isSent(w) ? p.toLowerCase().replace(/[.,:?]/g, '').split(' ') : p.split(' ');
+    const right = words(w.p), have = new Set(right.map(fold));
+    const wrong = [...new Set(shuffle(isSent(w) ? sentPool : idiomPool).flatMap(o => words(o.p)))].filter(t => fold(t) && !have.has(fold(t))).slice(0, 3);
     const picked = [], slot = h('div.slot.tiles', { 'aria-label': 'La tua frase', role: 'group' }), check = h('button.btn', { disabled: true, onclick: () => {
       if (session.locked) return; bank.querySelectorAll('button').forEach(b => { b.disabled = true; });
       const got = picked.map(p => p.textContent).join(' '); check.disabled = true; answer(fold(got) === fold(w.p));
     } }, 'Verifica');
     const draw = () => { slot.replaceChildren(...picked.map((b, i) => h('button.tile', { 'aria-label': `Togli ${b.textContent}`, onclick: () => { if (session.locked) return; picked.splice(i, 1); b.disabled = false; draw(); } }, b.textContent))); check.disabled = !picked.length; };
     const bank = h('div.tiles', { style: 'margin-bottom:26px' }, shuffle([...right, ...wrong]).map(t => { const b = h('button.tile', { onclick: () => { picked.push(b); b.disabled = true; draw(); } }, t); return b; }));
-    return h('div', null, h('p.ask', null, 'Componi il modo di dire'), h('h1.prompt.it', null, w.i), slot, bank, check);
+    return h('div', null, h('p.ask', null, isSent(w) ? 'Componi la frase' : 'Componi il modo di dire'), h('h1.prompt.it', null, w.i), slot, bank, check);
   },
   match: ({ ws }) => {
     let sel = null, left = ws.length;
@@ -290,7 +313,7 @@ const kinds = {
   },
 };
 document.addEventListener('keydown', e => {
-  if (!session?.cur || session.locked || dlg.open || e.ctrlKey || e.metaKey || e.altKey || !['toIt', 'toPr'].includes(session.cur.k)) return;
+  if (!session?.cur || session.locked || dlg.open || e.ctrlKey || e.metaKey || e.altKey || !['toIt', 'toPr', 'gap'].includes(session.cur.k)) return;
   if (/^[1-4]$/.test(e.key)) app.querySelectorAll('.opts .opt')[e.key - 1]?.click();
 });
 window.addEventListener('hashchange', route);
@@ -298,6 +321,7 @@ window.addEventListener('hashchange', route);
 fetch('data.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
   D = d; W = new Map(d.items.map(w => [w.id, w]));
   const used = d.path.flatMap(s => s.units.flatMap(u => u.lessons.flat())).map(id => W.get(id));
-  wordPool = used.filter(w => !isIdiom(w)); idiomPool = used.filter(isIdiom);
+  wordPool = used.filter(w => w.t < 4); idiomPool = used.filter(isIdiom); sentPool = used.filter(isSent);
+  sentOf = new Map(); sentPool.forEach(f => f.l && sentOf.set(f.l, [...(sentOf.get(f.l) || []), f]));
   route();
 }).catch(() => app.replaceChildren(h('h1', null, 'Vocabolario non disponibile'), h('p', null, 'Non riesco a scaricare i dati. Controlla la connessione e ricarica la pagina.'), h('button.btn', { onclick: () => location.reload() }, 'Ricarica')));
