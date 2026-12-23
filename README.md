@@ -1,30 +1,32 @@
-# Pramsan – impara il dialetto parmigiano
+# Pramsan – learn the Parmesan dialect
 
-**[Apri la web app](https://xorgol.github.io/pramsan/)** · **[Scarica il mazzo Anki](https://github.com/xorgol/pramsan/raw/main/parmigiano.apkg)**
+**[Open the web app](https://xorgol.github.io/pramsan/)** · **[Download the Anki deck](https://github.com/xorgol/pramsan/raw/main/parmigiano.apkg)**
 
-Due modi per imparare il parmigiano a partire dal *Vocabolario parmigiano-italiano* di Carlo Malaspina (Parma, 1856–59):
+Two ways to learn *parmigiano*, the dialect of Parma, Italy, based on Carlo Malaspina's *Vocabolario parmigiano-italiano* (Parma, 1856–59):
 
-- **Web app** a lezioni brevi, in stile Duolingo: 194 lezioni con scelta multipla, abbinamenti, scrittura e modi di dire da comporre, più un ripasso programmato e un vocabolario di circa 5.000 voci. I progressi restano nel browser: niente account, niente tracciamento.
-- **Mazzo Anki** con 5.015 note e 8.530 carte, dalle parole essenziali alle espressioni. Lo stesso contenuto è in [parmigiano.csv](parmigiano.csv).
+- **Web app** with short, Duolingo-style lessons: 194 lessons with multiple choice, matching, typing and idioms to assemble, plus spaced review and a searchable dictionary of about 5,000 entries. Progress stays in your browser: no account, no tracking.
+- **Anki deck** with 5,015 notes and 8,530 cards, from essential words to idioms. The same content is in [parmigiano.csv](parmigiano.csv).
 
-## Il progetto originale: Mo Co' Dit
+Both teach the dialect through Italian, so you need some Italian to use them.
 
-Questo progetto esiste grazie a **Mo Co' Dit** di **FuoriFuoco APS**, che ha digitalizzato i quattro volumi del Malaspina e ne ha sviluppato il database, con il sostegno del Comune di Parma e della Regione Emilia-Romagna.
+## The original project: Mo Co' Dit
 
-- App originale, con il vocabolario completo (quasi 55.000 voci): <https://mocodit.fuorifuocoaps.org/>
-- Codice: <https://github.com/FuoriFuoco-APS/Mo-Co-Dit>
-- Opera: Carlo Malaspina, *Vocabolario parmigiano-italiano accresciuto di più che cinquanta mila voci*, Parma, Tipografia Carmignani, 1856–59
+This project exists thanks to **Mo Co' Dit** by **FuoriFuoco APS**, who digitised Malaspina's four volumes and built the database, with the support of the Comune di Parma and the Regione Emilia-Romagna.
 
-Pramsan è un progetto indipendente, non affiliato a FuoriFuoco APS né approvato dall'associazione. Qui c'è solo una selezione pensata per lo studio: il database completo non è incluso e si scarica dalla fonte. Il progetto originale non indica una licenza per il database: per riutilizzare i dati, rivolgersi a FuoriFuoco APS.
+- Original app, with the complete dictionary (almost 55,000 entries): <https://mocodit.fuorifuocoaps.org/>
+- Code: <https://github.com/FuoriFuoco-APS/Mo-Co-Dit>
+- Source work: Carlo Malaspina, *Vocabolario parmigiano-italiano accresciuto di più che cinquanta mila voci*, Parma, Tipografia Carmignani, 1856–59
 
-## Cosa tenere presente
+Pramsan is an independent project, not affiliated with or endorsed by FuoriFuoco APS. It contains only a selection made for studying: the full database is not included and is downloaded from the source. The original project states no licence for the database, so contact FuoriFuoco APS about reusing the data.
 
-- È il parmigiano dell'Ottocento: grafia, lessico e definizioni riflettono la loro epoca.
-- Il testo viene da una scansione e può contenere errori. Ogni voce indica volume e pagina della scansione.
-- La selezione è in buona parte automatica: esclude gergo furbesco, termini di mestiere e parole identiche all'italiano, e ordina le parole comuni secondo la frequenza dell'equivalente italiano.
-- Parole essenziali e modi di dire delle lezioni sono scelti a mano. Per i modi di dire la traduzione in italiano corrente è nostra; per 14 parole il vocabolario non riporta esplicitamente il significato, e la voce lo segnala.
+## Good to know
 
-## Ricostruire i dati
+- This is 19th-century Parmesan: spelling, vocabulary and definitions reflect their time.
+- The text comes from a scan and may contain errors. Every entry cites its volume, and the scan page where available.
+- The selection is largely automatic: it leaves out thieves' cant (*furbesco*), trade jargon and words identical to Italian, and mostly orders common words by how frequent their Italian equivalent is.
+- The essential words and the idioms in the lessons were picked by hand. The modern Italian translations of those idioms are ours. For 14 words the dictionary does not spell out the meaning, and their entries say so.
+
+## Rebuilding the data
 
 ```bash
 python3 fetch_data.py
@@ -32,14 +34,10 @@ uv run --with genanki --with wordfreq build_deck.py
 python3 -m http.server -d docs
 ```
 
-| File | Contenuto |
+| File | Contents |
 |---|---|
-| `essenziali.txt`, `altre_parole.txt`, `espressioni.txt` | Scelte fatte a mano: si modificano qui |
-| `build_deck.py` | Genera `parmigiano.apkg`, `parmigiano.csv` e `docs/data.json` |
-| `docs/` | La web app: HTML, CSS e JavaScript senza dipendenze |
+| `essenziali.txt`, `altre_parole.txt`, `espressioni.txt` | Hand-made selections: edit these |
+| `build_deck.py` | Generates `parmigiano.apkg`, `parmigiano.csv` and `docs/data.json` |
+| `docs/` | The web app: plain HTML, CSS and JavaScript, no dependencies |
 
-Reimportando un mazzo ricostruito, Anki conserva i progressi. Il carattere [Bodoni Moda](https://github.com/indestructible-type/Bodoni) è distribuito con licenza SIL Open Font License 1.1.
-
-## In English
-
-Pramsan is a Duolingo-style web app and an Anki deck for learning the Parmesan dialect of Parma, Italy. Both are built from Carlo Malaspina's 1856–59 dictionary, as digitised by [Mo Co' Dit](https://mocodit.fuorifuocoaps.org/) ([source](https://github.com/FuoriFuoco-APS/Mo-Co-Dit)), a project by FuoriFuoco APS. This is an independent project, not affiliated with them. The full database is not included here; the original project states no licence for it, so contact FuoriFuoco APS about reusing the data.
+Re-importing a rebuilt deck keeps your Anki progress, except for words whose spelling or main translation changed. The [Bodoni Moda](https://github.com/indestructible-type/Bodoni) typeface is distributed under the SIL Open Font License 1.1.
