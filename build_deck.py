@@ -54,7 +54,29 @@ def clean_def(d, limit=220):
     if len(d) > limit:
         cut = max(d.rfind(". ", 0, limit), d.rfind("; ", 0, limit))
         d = d[:cut + 1] if cut > 40 else d[:limit].rsplit(" ", 1)[0] + "…"
+    else:                                        # fragments of the next entry left at the end by the OCR
+        d = re.sub(r"(?:(?<=[.)!?,;:])|(?<=^))[ .,]*(?:[A-ZÀ-Ý]['’]?|\b[A-ZÀ-Ý]{2,3}|'NA|[A-Z]?[a-z]|Mo|Ha|Bi|Sos|\d+|\*)(?:[ ,]+[A-ZÀ-Ý']{1,3})*[ ,]*$", "", d).strip()
+        d = re.sub(r"(?<=\w)[,;:]$|(?<=[.)])[,:;']$|(?<=\w)\.['*]$", ".", d)
+        d = re.sub(r"(?<!\.)\.\.(?!\.)", ".", d)
+    d = re.sub(r";$", "…", d)
     return d if len(d) > 5 else ""
+
+FIXES, fixes_used = {}, set()                    # hand-made corrections, see note.txt
+for line in (ROOT / "note.txt").read_text().splitlines():
+    if line.startswith("#") or " =" not in line: continue
+    k, v = line.split(" =", 1)
+    note, *exs = v.split("|")
+    FIXES[k.split()[0]] = (note[1:] if note.startswith(" ") else note, [dict(zip(("pr", "it"), x.strip().split(" – "))) for x in exs])
+def note_of(e):
+    """The entry's note and the examples added by hand."""
+    if e["uid"] not in FIXES: return clean_def(e["definition"]), []
+    fixes_used.add(e["uid"]); note, exs = FIXES[e["uid"]]
+    if note.startswith("-"):
+        d = re.sub(r"\s+", " ", clean_def(e["definition"], 10**6))
+        head, cut, _ = d.partition(note[1:].rstrip()); assert cut, (e["uid"], note, d)
+        note = clean_def(head.rstrip(" ,;"))
+        if note[-1:].isalnum(): note += "."
+    return note.strip(), exs
 
 SKIP = {"malvasia"}                              # OCR errors found while reviewing
 entries = [dict(r) for r in db.execute("select * from dictionary_entries where lemma is not null")]
@@ -105,7 +127,7 @@ for e in general:
         continue                                            # cut-off phrase
     if not re.search(r"(ar|er|ir|or)s?$", fold(t[0])) and re.search(r" (d'|da |dal|del|dla|dl'|dil|di )", pr) and sim(pr, good[0]) < .45:
         continue                                            # names of parts of tools, plants etc.
-    phrases.append(dict(e=e, pr=nice(e["lemma"]), it="; ".join(good[:3]), d=clean_def(e["definition"]),
+    phrases.append(dict(e=e, pr=nice(e["lemma"]), it="; ".join(good[:3]), d=note_of(e)[0],
                         parent=fold(e["parent_lemma"] or "")))
 ph_by_parent = collections.defaultdict(list)
 for p in phrases: ph_by_parent[p["parent"]].append(p)
@@ -180,9 +202,10 @@ for n in words:
     mine = [] if n["attested"] else [v for v in map(clean_eq, eqs[e["uid"]]) if v]
     have_it = {fold(x) for x in n["it"].split(",")}
     n["other"] = [v for v in dict.fromkeys(mine) if fold(v) not in have_it][:4]
-    n["d"] = "" if n["attested"] else clean_def(e["definition"])
+    n["d"], added = ("", []) if n["attested"] else note_of(e)
     exs = sorted(ph_by_parent[fold(n["pr"])], key=lambda p: (len(p["pr"].split()), len(p["it"])))
-    n["ex"] = [p for p in exs if sim(p["pr"], n["pr"]) < .95][:3]
+    n["ex"] = (added + [p for p in exs if sim(p["pr"], n["pr"]) < .95 and fold(p["pr"]) not in {fold(x["pr"]) for x in added}])[:3]
+assert fixes_used == set(FIXES), ("not used:", set(FIXES) - fixes_used)
 
 ph_sel = sorted((p for p in phrases if p["parent"] in order),
                 key=lambda p: (order[p["parent"]] // 100, len(p["pr"].split())))

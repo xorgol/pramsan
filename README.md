@@ -47,6 +47,7 @@ python3 -m http.server -d docs
 | File | Contents |
 |---|---|
 | `essenziali.txt`, `altre_parole.txt`, `espressioni.txt` | Hand-made selections: edit these |
+| `note.txt` | Corrections to dictionary notes that were cut off, with their examples |
 | `capacchi.txt` | Capacchi's forms, used with permission |
 | `build_deck.py` | Generates `parmigiano.apkg`, `parmigiano.csv` and `docs/data.json` |
 | `docs/` | The web app: plain HTML, CSS and JavaScript, no dependencies. `sw.js` keeps an offline copy: add any new file to its list |
