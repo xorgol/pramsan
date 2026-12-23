@@ -40,14 +40,17 @@ let D, W, wordPool, idiomPool;
 const meanings = w => new Set([...w.i.split(','), ...(w.a || [])].map(fold).filter(Boolean));
 const overlap = (a, b) => { const m = meanings(b); return [...meanings(a)].some(x => m.has(x)); };
 const isIdiom = w => w.t === 4;
+const bare = x => x.replace(/ \(.*\)$/, '');           // "älbor (antiquato)" -> "älbor"
+const capacchi = w => [...(w.k || []), ...(w.kd || [])].map(bare);   // k = same word in his spelling, kd = a different word
+const capLines = w => [w.k && 'Grafia di Capacchi: ', w.kd && 'Capacchi dà un’altra parola: '].map((t, i) => t && h('p.more', null, t, h('b.pr', null, (i ? w.kd : w.k).join(', '))));
 function distractors(w, n) {
-  const pool = shuffle(isIdiom(w) ? idiomPool : wordPool).filter(o => o.id !== w.id && !overlap(o, w) && !(w.y || []).includes(o.p));
+  const pool = shuffle(isIdiom(w) ? idiomPool : wordPool).filter(o => o.id !== w.id && !overlap(o, w) && !(w.y || []).includes(o.p) && !capacchi(w).some(x => fold(x) === fold(o.p)));
   const near = pool.filter(o => o.c === w.c && Math.abs(o.i.length - w.i.length) < 7);
   return [...new Set([...near, ...pool])].slice(0, n);
 }
 function accepted(w) {
-  const same = isIdiom(w) ? [] : D.items.filter(o => o.t < 4 && o.i.split(',').some(x => w.i.split(',').some(y => fold(x) === fold(y)))).flatMap(o => [o.p, ...(o.v || [])]);
-  return [w.p, ...(w.v || []), ...(w.y || []), ...same];
+  const same = isIdiom(w) ? [] : D.items.filter(o => o.t < 4 && o.i.split(',').some(x => w.i.split(',').some(y => fold(x) === fold(y)))).flatMap(o => [o.p, ...(o.v || []), ...capacchi(o)]);
+  return [w.p, ...(w.v || []), ...(w.y || []), ...capacchi(w), ...same];
 }
 
 // ---------- screens ----------
@@ -105,6 +108,7 @@ function ripassa() {
 }
 
 const details = w => [
+  ...capLines(w),
   w.a && h('p', null, 'Anche: ' + w.a.join(', ')),
   w.v && h('p', null, 'Varianti: ' + w.v.join(', ')),
   w.y && h('p', null, 'Si dice anche: ' + w.y.join(', ')),
@@ -118,7 +122,7 @@ function vocabolario() {
     const f = fold(q);
     let r = D.items;
     if (f) {
-      const score = w => { const p = fold(w.p), its = [w.i, ...w.i.split(','), ...(w.a || [])].map(fold); return p === f || its.includes(f) ? 0 : p.startsWith(f) || its.some(x => x.startsWith(f)) ? 1 : p.includes(f) || its.some(x => x.includes(f)) ? 2 : 9; };
+      const score = w => { const p = fold(w.p), its = [w.i, ...w.i.split(','), ...(w.a || []), ...capacchi(w)].map(fold); return p === f || its.includes(f) ? 0 : p.startsWith(f) || its.some(x => x.startsWith(f)) ? 1 : p.includes(f) || its.some(x => x.includes(f)) ? 2 : 9; };
       r = r.map((w, i) => [score(w), i, w]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
     }
     count.textContent = !r.length ? 'Nessun risultato. Prova con una parola italiana o senza accenti.' : r.length > 60 ? `${r.length.toLocaleString('it')} voci, ecco le prime 60` : plural(r.length, 'voce', 'voci');
@@ -134,13 +138,15 @@ function info() {
   const a = (href, t) => h('a', { href }, t);
   return [h('div.prose', null,
     h('h1', null, 'Da dove vengono queste parole'),
-    h('p', null, 'Tutto il materiale viene dal ', h('em', null, 'Vocabolario parmigiano-italiano'), ' di Carlo Malaspina, stampato a Parma in quattro volumi tra il 1856 e il 1859.'),
+    h('p', null, 'Le parole, le espressioni e le definizioni vengono dal ', h('em', null, 'Vocabolario parmigiano-italiano'), ' di Carlo Malaspina, stampato a Parma in quattro volumi tra il 1856 e il 1859.'),
     h('p', null, 'Il database digitale è opera di ', h('strong', null, 'FuoriFuoco APS'), ', con il progetto ', a('https://mocodit.fuorifuocoaps.org/', 'Mo Co’ Dit'), ', realizzato con il sostegno del Comune di Parma e della Regione Emilia-Romagna. Per consultare il vocabolario completo, con quasi 55.000 voci, usa la loro app (', a('https://github.com/FuoriFuoco-APS/Mo-Co-Dit', 'codice su GitHub'), ').'),
-    h('p', null, 'Pramsan è un progetto indipendente: non è un prodotto di FuoriFuoco APS.'),
+    h('p', null, 'Per le 264 parole essenziali trovi anche la grafia novecentesca del ', h('em', null, 'Dizionario italiano-parmigiano'), ' di Guglielmo Capacchi (Artegrafica Silva, Parma 1992), letta dalle scansioni pubblicate dalle ', a('https://dialetto.comune.parma.it/', 'Biblioteche del Comune di Parma'), '. Nelle risposte scritte valgono tutte e due le grafie. Quando Capacchi usa proprio un’altra parola, è indicato.'),
+    h('p', null, 'Pramsan è un progetto indipendente: non è un prodotto di FuoriFuoco APS né dell’editore del dizionario di Capacchi.'),
     h('h2', null, 'Come si legge'),
     h('ul', null, h('li', null, h('b', null, 'oeu'), ' si pronuncia come ', h('em', null, 'eu'), ' in francese: ', h('b.pr', null, 'foèugh'), ', fuoco.'),
       h('li', null, h('b', null, 'é'), ' è stretta, ', h('b', null, 'è'), ' è aperta.'),
-      h('li', null, 'L’apostrofo in mezzo alla parola separa due suoni: ', h('b.pr', null, 'farén\'na'), ', farina.')),
+      h('li', null, 'L’apostrofo in mezzo alla parola separa due suoni: ', h('b.pr', null, 'farén\'na'), ', farina.'),
+      h('li', null, 'Capacchi scrive spesso ', h('b', null, 'ä'), ' dove Malaspina ha ', h('b', null, 'a'), ' (', h('b.pr', null, 'andar'), ', ', h('b.pr', null, 'andär'), '), e ', h('b', null, 'ó'), ' al posto di ', h('b', null, 'oeu'), ' (', h('b.pr', null, 'foèugh'), ', ', h('b.pr', null, 'fógh'), ').')),
     h('h2', null, 'Cosa tenere presente'),
     h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione.'),
     h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto.'),
@@ -192,7 +198,7 @@ function answer(ok, note) {
   if (w && !c.retry && s.mode !== 'test') (s.marks ||= new Map()).set(w.id, (s.marks.get(w.id) ?? true) && ok);
   if (ok) s.ok++; else { s.errors++; if (w) s.missed.add(w); if (s.mode === 'test') s.ok++; else s.q.push({ ...c, retry: true }); }
   const go = h('button.btn', { onclick: step }, 'Continua');
-  const extra = w && [w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.d && h('p.more', null, w.d), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])];
+  const extra = w && [...capLines(w), w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.d && h('p.more', null, w.d), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])];
   app.append(h(`div.fb.${ok ? 'ok' : 'no'}`, { role: 'status' }, h('div', null, h('div', null,
     h('h2', null, ok ? ['Esatto!', 'Giusto!', 'Ben fatto!'][Math.random() * 3 | 0] : 'Non proprio'),
     w && (!ok || note) && h('p', null, note ? note + ' ' : '', h('b.pr', null, w.p), ' = ' + w.i), extra), go)));
@@ -230,7 +236,7 @@ function choice(w, askText, prompt, promptCls, label, optCls) {
 }
 const kinds = {
   intro: ({ w }) => h('div', null, h('p.ask', null, isIdiom(w) ? 'Nuovo modo di dire' : 'Parola nuova'),
-    h('div.intro', null, h('h1.prompt', null, w.p), h('p.big', null, w.i), w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])),
+    h('div.intro', null, h('h1.prompt', null, w.p), h('p.big', null, w.i), ...capLines(w), w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])),
     h('button.btn', { onclick: () => { if (session.locked) return; session.locked = true; session.ok++; step(); } }, 'Ho capito')),
   toIt: ({ w }) => choice(w, 'Cosa vuol dire?', w.p, '.pr', o => o.i, ''),
   toPr: ({ w }) => choice(w, 'Come si dice in parmigiano?', w.i, '.it', o => o.p, '.pr'),
@@ -240,9 +246,9 @@ const kinds = {
     return h('form', { onsubmit: e => {
       e.preventDefault(); if (session.locked || !fold(inp.value)) return;
       const ok = accepted(w), hit = ok.find(x => fold(x) === fold(inp.value)); inp.disabled = true;
-      answer(!!hit, hit && !ok.some(x => exact(x) === exact(inp.value)) ? 'Occhio agli accenti:' : hit && fold(hit) !== fold(w.p) ? 'Va bene anche così. Qui:' : '');
+      answer(!!hit, hit && fold(hit) !== fold(w.p) ? `Va bene anche ${hit}. Qui:` : hit && !ok.some(x => exact(x) === exact(inp.value)) ? 'Occhio agli accenti:' : '');
     } }, h('p.ask', null, 'Scrivilo in parmigiano'), h('h1.prompt.it', null, w.i), inp,
-      h('div.keys', { 'aria-label': 'Lettere accentate' }, [...'àèéìòóôù\''].map(c => h('button', { type: 'button', onclick: () => add(c) }, c))),
+      h('div.keys', { 'aria-label': 'Lettere accentate' }, [...'àäèéìòóôù\''].map(c => h('button', { type: 'button', onclick: () => add(c) }, c))),
       h('div.row', null, h('button.btn', { type: 'submit' }, 'Verifica'), h('button.btn.ghost', { type: 'button', onclick: () => { inp.disabled = true; answer(false); } }, 'Non lo so')));
   },
   tiles: ({ w }) => {

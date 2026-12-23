@@ -17,7 +17,15 @@ This project exists thanks to **Mo Co' Dit** by **FuoriFuoco APS**, who digitise
 - Code: <https://github.com/FuoriFuoco-APS/Mo-Co-Dit>
 - Source work: Carlo Malaspina, *Vocabolario parmigiano-italiano accresciuto di più che cinquanta mila voci*, Parma, Tipografia Carmignani, 1856–59
 
-Pramsan is an independent project, not affiliated with or endorsed by FuoriFuoco APS. It contains only a selection made for studying: the full database is not included and is downloaded from the source. The original project states no licence for the database, so contact FuoriFuoco APS about reusing the data.
+## Capacchi's spellings
+
+Malaspina's spelling is from the 1850s. For the 264 essential words, the app and the deck also give the form found in Guglielmo Capacchi's *Dizionario italiano-parmigiano* (2 vols, Artegrafica Silva, Parma, 1992), for example *andar* → *andär* and *foèugh* → *fógh*. Where Capacchi gives a different word for the same meaning, it is listed separately, not as a spelling. The app accepts either one in typed answers.
+
+The forms were read by eye from the [page scans published by the Parma city libraries](https://dialetto.comune.parma.it/), so a few accents may be wrong: corrections are welcome in [capacchi.txt](capacchi.txt), which gives the volume and scan page of each word. The dictionary is under copyright. Only these single word forms are included here, with no definitions, examples or scans.
+
+## Independence and reuse
+
+Pramsan is an independent project, not affiliated with or endorsed by FuoriFuoco APS or Capacchi's publisher. It contains only a selection made for studying: the full database is not included and is downloaded from the source. The original project states no licence for the database, so contact FuoriFuoco APS about reusing the data.
 
 ## Good to know
 
@@ -37,6 +45,7 @@ python3 -m http.server -d docs
 | File | Contents |
 |---|---|
 | `essenziali.txt`, `altre_parole.txt`, `espressioni.txt` | Hand-made selections: edit these |
+| `capacchi.txt` | Capacchi's forms for the essential words |
 | `build_deck.py` | Generates `parmigiano.apkg`, `parmigiano.csv` and `docs/data.json` |
 | `docs/` | The web app: plain HTML, CSS and JavaScript, no dependencies |
 

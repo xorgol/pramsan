@@ -193,6 +193,24 @@ for p in ph_sel:
     seen.add(fold(p["pr"])); per[p["parent"]] += 1; out.append(p)
 phrases_out = out[:MAX_PHRASES]
 
+# ---------- Capacchi's modern spellings (essential words only) ----------
+def cap_forms(s):
+    """'†a, *b' -> ['a (antiquato)', 'b (raro)']"""
+    marks = {"†": " (antiquato)", "*": " (raro)"}
+    return [x.lstrip("†*") + marks.get(x[0], "") for x in (y.strip() for y in s.split(",")) if x]
+capacchi = {}
+for line in (ROOT / "capacchi.txt").read_text().splitlines():
+    if line.startswith("#") or " = " not in line: continue
+    pr, rest = line.split(" = ")
+    forms, pages = rest.split("@")
+    same, _, other = forms.partition("~")
+    refs = [f"vol. {v}, scansione p. {p}" for v, p in (x.strip().split("/") for x in pages.split(","))]
+    capacchi[pr.strip()] = (cap_forms(same), cap_forms(other), "Capacchi, " + "; ".join(refs))
+assert set(capacchi) == {n["pr"] for n in t1}, set(capacchi) ^ {n["pr"] for n in t1}
+for n in words:
+    same, other, ref = capacchi[n["pr"]] if n["tier"] == 1 else ([], [], "")
+    n["cap"], n["capd"], n["capsrc"] = [x for x in same if x != n["pr"]], other, ref
+
 # ---------- Anki ----------
 CSS = """.card{font-family:Georgia,serif;font-size:20px;text-align:center;line-height:1.45;max-width:36rem;margin:0 auto;padding:1rem}
 .w{font-size:34px;font-weight:bold}.c{font-size:15px;opacity:.65;font-style:italic}.d{margin-top:.8rem;font-size:17px}
@@ -213,6 +231,7 @@ P = genanki.Model(1784201857, "Parmigiano – espressione",
     templates=[{"name": "Parmigiano → Italiano", "qfmt": "<div class=w>{{Parmigiano}}</div>",
       "afmt": "{{FrontSide}}<hr id=answer><div class=w style='font-size:26px'>{{Italiano}}</div>{{#Definizione}}<div class=d>{{Definizione}}</div>{{/Definizione}}<div class=s>{{Parola}} · {{Fonte}}</div>"}], css=CSS)
 ABOUT = """Vocabolario di base del dialetto parmigiano, dal <i>Vocabolario parmigiano-italiano</i> di Carlo Malaspina (1856–59), database digitale di FuoriFuoco APS (mocodit.fuorifuocoaps.org).
+Per le parole essenziali, le forme segnate <b>(Capacchi)</b> vengono dal <i>Dizionario italiano-parmigiano</i> di Guglielmo Capacchi (Artegrafica Silva, 1992).
 Grafia ottocentesca: <b>oeu</b> = eu francese; <b>é</b> chiusa, <b>è</b> aperta; <b>n'n</b>, <b>s'c</b>: le due lettere si pronunciano staccate."""
 NAMES = {1: "Parmigiano::1 Essenziali", 2: "Parmigiano::2 Parole comuni", 3: "Parmigiano::3 Altre parole", 4: "Parmigiano::4 Espressioni"}
 decks = {0: genanki.Deck(1784201800, "Parmigiano", ABOUT)}
@@ -224,18 +243,22 @@ for i, n in enumerate(words):
     ex = "<br>".join(f"<b>{h(p['pr'])}</b> – {h(p['it'])}" for p in n["ex"])
     source = src(e) + (f" (in «{n['attested']}»)" if n["attested"] and fold(n["attested"]) != fold(n["pr"]) else "")
     if n["pr"] in {u[0] for u in unglossed}: source += " – traduzione aggiunta a mano, non data dal vocabolario"
+    if n["capsrc"]: source += " · " + n["capsrc"]
     c = "" if n["attested"] else cat(e)
     f = [n["pr"], n["it"], c, ", ".join(n["other"]), ", ".join(dict.fromkeys(n["var"])), ", ".join(list(dict.fromkeys(n["syn"]))[:3]), n["d"]]
-    decks[n["tier"]].add_note(genanki.Note(W, [h(x) for x in f] + [ex, h(source), e["uid"]],
+    # no new Anki field for Capacchi: changing the note type would stop existing decks from updating
+    label = lambda xs: [x[:-1] + ", Capacchi)" if x.endswith(")") else x + " (Capacchi)" for x in xs]
+    g = f[:4] + [", ".join(filter(None, [f[4], *label(n["cap"])])), ", ".join(filter(None, [f[5], *label(n["capd"])])), f[6]]
+    decks[n["tier"]].add_note(genanki.Note(W, [h(x) for x in g] + [ex, h(source), e["uid"]],
         guid=genanki.guid_for("parmigiano-w", fold(n["pr"]), n["it"]), due=i))
-    rows.append([NAMES[n["tier"]].split("::")[1]] + f + [source])
+    rows.append([NAMES[n["tier"]].split("::")[1]] + f + [source, ", ".join(n["cap"]), ", ".join(n["capd"])])
 for i, p in enumerate(phrases_out):
     decks[4].add_note(genanki.Note(P, [h(p["pr"]), h(p["it"]), h(p["d"]), h(nice(p["e"]["parent_lemma"])), src(p["e"]), p["e"]["uid"]],
         guid=genanki.guid_for("parmigiano-p", p["e"]["uid"]), due=i))
-    rows.append(["4 Espressioni", p["pr"], p["it"], "", "", "", "", p["d"], src(p["e"])])
+    rows.append(["4 Espressioni", p["pr"], p["it"], "", "", "", "", p["d"], src(p["e"]), "", ""])
 genanki.Package(list(decks.values())).write_to_file(ROOT / "parmigiano.apkg")
 with open(ROOT / "parmigiano.csv", "w", newline="") as fh:
-    w = csv.writer(fh); w.writerow("mazzo parmigiano italiano categoria altri_significati varianti sinonimi definizione fonte".split()); w.writerows(rows)
+    w = csv.writer(fh); w.writerow("mazzo parmigiano italiano categoria altri_significati varianti sinonimi definizione fonte grafia_capacchi altra_parola_capacchi".split()); w.writerows(rows)
 
 # ---------- web app (docs/) ----------
 RUDE = re.compile(r"cag|merd|cul|pis|stupr|puttan|bordell|cazz|fott|ebre|giude|coion|coglion|ruffian")
@@ -243,9 +266,9 @@ def web(key, pr, it, tier, src, **kw):
     d = dict(id=key, p=pr, i=it, t=tier, s=src); d.update({k: v for k, v in kw.items() if v}); return d
 items = []
 for n, row in zip(words, rows):
-    _, pr, it, c, _, _, _, d, source = row
+    _, pr, it, c, _, _, _, d, source, _, _ = row
     items.append(web(fold(pr), pr, it, n["tier"], source, c=c, a=n["other"], v=list(dict.fromkeys(n["var"])),
-        y=list(dict.fromkeys(n["syn"]))[:3], d=d, x=[[p["pr"], p["it"]] for p in n["ex"]],
+        y=list(dict.fromkeys(n["syn"]))[:3], k=n["cap"], kd=n["capd"], d=d, x=[[p["pr"], p["it"]] for p in n["ex"]],
         o=int(max(sim(pr, x) for x in it.split(",")) < .6)))
 for p in phrases_out:
     items.append(web(p["e"]["uid"], p["pr"], p["it"], 4, src(p["e"]), d=p["d"]))
