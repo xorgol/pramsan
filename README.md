@@ -4,7 +4,7 @@
 
 Two ways to learn *parmigiano*, the dialect of Parma, Italy, based on Carlo Malaspina's *Vocabolario parmigiano-italiano* (Parma, 1856–59):
 
-- **Web app** with short, Duolingo-style lessons: 216 lessons with multiple choice, matching, typing, idioms to assemble and sentences to complete, plus spaced review and a searchable dictionary of about 5,000 entries. Progress stays in your browser: no account, no tracking. It can be installed as an app (PWA) and then works offline.
+- **Web app** with short, Duolingo-style lessons: 492 lessons with multiple choice, matching, typing, idioms to assemble and sentences to complete, plus spaced review and a searchable dictionary of about 5,000 entries. Progress stays in your browser: no account, no tracking. It can be installed as an app (PWA) and then works offline.
 - **Anki deck** with 5,015 notes and 8,530 cards, from essential words to idioms. The same content is in [parmigiano.csv](parmigiano.csv).
 
 Both teach the dialect through Italian, so you need some Italian to use them.
@@ -34,6 +34,7 @@ Pramsan is an independent project, not affiliated with or endorsed by FuoriFuoco
 - This is 19th-century Parmesan: spelling, vocabulary and definitions reflect their time.
 - The text comes from a scan and may contain errors. Every entry cites its volume, and the scan page where available.
 - The selection is largely automatic: it leaves out thieves' cant (*furbesco*), trade jargon and words identical to Italian, and mostly orders common words by how frequent their Italian equivalent is.
+- The lessons cover almost 3,500 words. The less common ones were checked by hand; 48 that are garbled, misleading or crude are only in the dictionary.
 - The essential words and the idioms in the lessons were picked by hand. The modern Italian translations of those idioms are ours. So are those of the 130 sentences to complete, also picked by hand from Malaspina. For 14 words the dictionary does not spell out the meaning, and their entries say so.
 
 ## Rebuilding the data
@@ -47,6 +48,7 @@ python3 -m http.server -d docs
 | File | Contents |
 |---|---|
 | `essenziali.txt`, `altre_parole.txt`, `espressioni.txt` | Hand-made selections: edit these |
+| `altre_lezioni.txt` | Themes, exclusions and corrected translations for the less common words |
 | `frasi.txt` | Sentences for the completion exercises, from Malaspina, with our translations |
 | `note.txt` | Corrections to dictionary notes that were cut off, with their examples |
 | `capacchi.txt` | Capacchi's forms, used with permission |

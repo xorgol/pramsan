@@ -1,0 +1,98 @@
+# Lessons of the "Altre parole" path: the less common words, checked by hand.
+# Words not listed under a theme are grouped automatically (verbs, adjectives, other words).
+## Fuori dalle lezioni
+# still in the vocabulary: garbled, misleading or crude
+tanta, riscaldazion, telindiana, testi, bestirar, fondén'na, incontrada, verti, montadura, ebrei, coca, caca, gargatla, mor, pissar, atès, carmin, ghett, ricavab, bordèll, filton, sfugida, prefazi, piastrén, volador, inluminaa, affondar, ebreja, partidèla, gallar, cagar, cavzonzén, pissa, culett, marsiliana, stuprar, paston, impovni, ester, fén'na, giudè, mnuda, sberiada, testicol, giusta, linear, atrèzzz, diplomazia
+## In casa
+cortil, tinden'na, salon, ciold, zela, zèra, savon, tapèj, cornisa, vernisa, cantén'na, alogg, gabinett, salott, tavlen, lampda, cussén, travers, armari, sportèll, camarèn, campanen, cardenza, porton, graden, loza, lùm, zestén, sponga, niccia, ciavetta, banca, torza, sbara, trav, casen'na, scaffal, sportèj, frada, dormitóri, muraja, linzoèul, portera, ciastra, manili, scalinada, luzerna, scrign', lata, ringhera, spazzetta, casson, fornell, foglar, vasett, zernèra, portaciavi, tvaja, anticamra, sediolen, salen'na, refettori, solar, rezdora
+## In cucina e a tavola
+gelat, cusinar, brod, padela, fezia, panén, forment, pana, aptitt, cicolata, sugh, bcòn, pevronzén, banchett, baril, caliz, fritt, pastizzaria, saggiar, bvanda, znar, grapa, salsizza, mrenda, despensa, alcar, naranz, canèla, liquor, torc', frittada, ingredient, fiasch, mastigar, gnocch, salam, bocia, lém, persèmol, antipast, vendemia, amandla, condiment, tinada, bvuda, amid, mortadela, teccia, boccal, masna, caldron'na, boccada, saziar, spèj, cafftèra, bottiglién'na, marinar, posada, grapp, savori
+## Vestirsi
+naster, zintura, botton, diamant, mudant, biancaria, pann, manga, coton, cordon, gema, petten, fiocch, caschén, vestir, capott, portafoèuj, fazzolett, vestires, zénta, collar, mant, corall, arèdo, siarpa, polaca, vlo, guant, pippa, strénga, ras, brazzalett, sartor, capa, calzetta, collett, bretta, tél, forbsa, mascarén'na, tesdura, soèula, orel, spilla, caplén, fris, camis, stucc', coraj, casaca, capi, descalza, tonga
+## Corpo e salute
+frida, gravda, cerusia, vlen, rimedi, pesta, vomit, crani, etich, sudor, guarigiòn, tossa, frontaroèul, navsa, vomitar, laber, poliz, sord, mutt, vénter, caviccia, notomia, mintozz, nerev, spudar, coèussa, ongia, boff, termar, schilter, polmon, contagg, diarèa, vsiga, partorir, vacinazion, emoragia, infiamazión, sudar, digestión, bortir, consult, pontura, arculada, zuff, carnagión, barèla, tendin, zop, minen'na, sangiozz, zirott, vomita, trèzza, infeta, ligament, positura, tors, convalissenza, fattezzi, infermaria, infetar, corporadura, goèuba, sanguonar, pomada, vacinar, insanguonènt, malares
+## Animali e campagna
+broch, moròn, rèsga, gall, crava, rela, dragh, tronch, serpan, bestiam, casal, branch, ort, gresta, agnell, zucch, moschi, vitell, algnam, capana, gili, insett, mazzèll, formighi, sgura, fioridura, fossa, zanfa, passra, vachi, papagall, carrara, fiorir, gattén, semna, scudaria, zardiner, gabbian, zivetta, gamber, pignola, sam, zigogna, trajon, castagn, luserta, parpastrell, cavalén, boven, cocla, liocoren, mandra, rosgar, covadura, troèuja, fnil
+## Cielo, terra e stagioni
+tramont, collen'na, fanga, fiama, ram, srén, ombri, carnval, mercuri, grota, majtinada, levant, ondada, torént, giga, piovuda, avrora, stagn, trimester, lotton, lamp, bièni, nuvlén, annada, scoli, tròn, notada, abiss, deluvi, zench, bras, feragost, stamatén'na, fosfor, laghett, termometer, valada, oragan, rosada, calamitta, buron, berlumm, sagittari, alta, pantan, intemperi, catram, perzipizi, sirocch, svaporar
+## Gente e mestieri
+resident, filosef, porter, architett, borghes, anzian, vedva, assassén, mestra, magh, stria, baron, assessor, intèrpret, custodi, camarèr, diplomàtich, funzionari, prefett, dottora, furb, concorrent, reditén, rettor, traduttor, conservator, rival, secretaria, traditor, canzler, alliev, bastard, sergent, compositor, pelegrén, inspettor, barber, zercador, promotor, viazador, pescador, amirali, tutor, dissendent, veterinari, sultan, cugna, guardian, partitant, balarén, abitant, tiran, mediator, portador, contaden'na, debitor, inventor, servitor, navgador, balarén'na, cugnada, banchèr, primgènit, zener, sonador, zmell, ricettor, visitador, sorlen'na, bibbiotecari, comentador, strion, artsan, dilettant, possessor, tesorer, benestant, stafetta, vigliacch, negoziant, madrigna, fabricator, confinant, correttor, gentara, omén, bisnonn, creditor, castlan, cassèr, peccator, tragatén, canaja, camarada, inquilen, corazzer, pateriott, vèdov, indvén, machinista, madren'na, pretor, sicari, zerbinott, giovnott, confident, benefator, minador, impresari, astronom, fumador, siorén, fant, magazzinèr, avar, corsar, brigant, guerigièr, impostor
+## In chiesa
+catedrala, vèlia, pregar, confessión, rosari, funerari, santuari, battesem, comunión, beat, congregazión, convent, cristianism, satanass, maledizion, vocazion, pateriarca, divozión, vangeli, advent, demoni, canonich, parocchiala, piev, martiri, soeura, apostel, idol, sacrament, apocaliss, purgatori, redenzión, sepolcher, conclav, santissim, adana, catechisem, salem, quaresma, badia, dannazión, resia, vescovil, diacon, zertosa, calvari, perjor, pulpit, consacrazión, superstizión, monica, redentor, adorar, salmon, assènsia, erètic, prelat, sisma, clavsura, incénz, crésma, orazion, santén, tabernacol, pentecosta, concistori, romitta, esèqui, confessionari, sacrilegg
+## Musica, giochi e libri
+tastadura, azzent, dizionari, bagola, verb, tenor, gramatica, incioster, vocala, scacch, vocabolari, foli, senari, damon, scudett, manoscritt, incisión, balett, buff, novela, aplavs, conservatori, alfabett, miniadura, toccada, barzletta, tambor, legendari, tòm, avtograf, sopran, pdaj, prologh, annai, anèdot, amb, cornètt, teatrén, storiela, fojett, pontén'ni, bigliard, mandolén, balada, papir, burattén, fantozz, compendi, violonzoll, pontén, composizion, sonada, mascarada, vocabol, sonett, organén, preambol, romanzer, sorden'na, asterisc, pronòm, cantor, sbalanza, arlichén, acquarell', clarinett, intermezz, marionètt, taroch
+## In viaggio
+pach, flota, valisa, sela, crosèra, coccetta, equipagg, sbarch, marciapie, pelegrinagg, scalon, timòn, spasseggiar, bussla, nafragg, caminada, navigar, sbarcar, spassegg, imbarch, cavalcar, navsèla, guinzaj, carrett, caravana, barcell, stafa, cavalcada, flotilia, darcares
+## Guerra e giustizia
+tradiment, trapla, sequèster, cadaver, captura, ingann, scud, trionf, ostagg, baraca, lanzada, persecuzion, sbar, verdett, duvèll, stermini, manton, contraband, guaita, arsenal, perlustrazión, pugnal, sfratt, inquisizion, imboscada, flagell, pdagg', processar, torturar, sabla, somossa, stendard, bastion, galiottén'na, giandarmaria, patibol, tranèll
+## Soldi e affari
+sold, contant, sald, dota, boll, imprestar, palta, scomissa, ducat, poliza, riport, ribass, brevett, costar, onorari, inventari, negoziazión, affittar, saldar, carlén, vénzita, imborsar, negoziar, tornacont, capara, depositar, baratt, fitta, contribuzion, liquidar, protest, obligazión, zchén, impotéca, reditar, contrattar, spicciar
+## Numeri e misure
+frazión, non, ssanta, msurar, dsen'na, quadrat, quattordes, trèdes, dozén'na, proporzión, tripol, zentèsom, msura, palem, par, ardoppi, ardoppiar, vinton, despara, quindzén'na, vintissett, trentedu, moltiplica, milésem, trenton, contrapès, sommar
+## Nomi e luoghi
+vidal, turch, ancon'na, margaritta, pavla, napoleon, pasqual, agostan, bernard, napolitan, cataren'na, isabela, valentén'na, madalén'na, bastian, venezian, ercol, bernarden, crovat, isavèri, carlota, gnèsa, ottavian, erod, sanson, parigen, bàch, cajén, giovanén, catòn, lénza, marcantoni, chèco, tar, sasson
+## Traduzioni corrette
+# word = translation shown instead of the one picked automatically; Anki cards keep their identity
+tender = badare, attendere
+vidal = Vitale
+macaron = strafalcione
+lest = lesto
+ancon'na = Ancona
+richiesta = domanda, inchiesta
+margaritta = Margherita
+pavla = Paola
+napoleon = Napoleone
+pasqual = Pasquale
+moròn = gelso
+campanela = campana della sera
+ecettua = eccettuato
+lisca = esca per il fuoco
+agostan = Agostino
+bernard = Bernardo
+etich = tisico
+ativar = attivare, attuare
+cataren'na = Caterina
+coccetta = cassetta del cocchiere
+perseguitar = perseguitare
+damon = dama, al gioco
+isabela = Isabella
+valentén'na = Valentina
+madalén'na = Maddalena
+bastian = Sebastiano
+dissimulazion = dissimulazione
+lecch = leccornia
+andada = mandata di chiave
+ercol = Ercole
+alsia = lisciva
+nuvlén = nuvoletta
+bernarden = Bernardino
+quistión = questione
+isavèri = Saverio
+carlota = Carlotta
+gnèsa = Agnese
+impala = impalato
+gnocch = gnocco
+par = paio
+frada = inferriata
+carlén = carlino, moneta
+ottavian = Ottaviano
+fergadura = strofinatura
+erod = Erode
+sanson = Sansone
+bàch = Bacco
+cajén = Caino
+corazzer = corazziere
+fissazión = ostinazione, fissazione
+giovanén = Giannino
+particolarita = particolarità, singolarità
+controllar = controllare, riscontrare
+organén = organetto
+zerbinott = bellimbusto
+catòn = Catone
+lénza = Enza, il torrente
+marcantoni = Marcantonio
+chèco = Cecco
+bajazza = beffa
+tar = Taro, il fiume
+tonga = tonaca
+corridor = corridoio

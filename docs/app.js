@@ -52,7 +52,7 @@ const bare = x => x.replace(/ \(.*\)$/, '');           // "älbor (antiquato)" -
 const capacchi = w => [...(w.k || []), ...(w.kd || [])].map(bare);   // k = same word in his spelling, kd = a different word
 const capLines = w => [w.k && 'Grafia di Capacchi: ', w.kd && 'Capacchi dà un’altra parola: '].map((t, i) => t && h('p.more', null, t, h('b.pr', null, (i ? w.kd : w.k).join(', '))));
 function distractors(w, n) {
-  const pool = shuffle(isIdiom(w) ? idiomPool : wordPool).filter(o => o.id !== w.id && !overlap(o, w) && !(w.y || []).includes(o.p) && !capacchi(w).some(x => fold(x) === fold(o.p)));
+  const pool = shuffle(isIdiom(w) ? idiomPool : wordPool).filter(o => o.id !== w.id && o.t <= Math.max(w.t, 2) && !overlap(o, w) && !(w.y || []).includes(o.p) && !capacchi(w).some(x => fold(x) === fold(o.p)));
   const near = pool.filter(o => o.c === w.c && Math.abs(o.i.length - w.i.length) < 7);
   return [...new Set([...near, ...pool])].slice(0, n);
 }
@@ -73,19 +73,20 @@ function route() {
   $('#stats').replaceChildren(h('div', { title: 'Giorni di fila' }, `${n} `, h('span', null, n === 1 ? 'giorno' : 'giorni')), h('div', { title: 'Punti' }, `${S.xp} `, h('span', null, 'punti')));
   app.replaceChildren(...screens[scr]());
   window.scrollTo(0, 0);
-  if (scr === 'impara') { const nx = app.querySelector('.node.next'); if (nx && Object.keys(S.done).length) nx.scrollIntoView({ block: 'center' }); }
+  if (scr === 'impara') { const nx = app.querySelector('section .node.next, details[open] .node.next'); if (nx && Object.keys(S.done).length) nx.scrollIntoView({ block: 'center' }); }
 }
 const flat = sec => sec.units.flatMap(u => u.lessons.map((ids, i) => ({ id: `${sec.name}/${u.name}/${i}`, ids, unit: u, n: i + 1 })));
 
 function impara() {
-  const sec = D.path[S.tab] || D.path[0], all = flat(sec), next = all.find(l => !S.done[l.id]);
+  const sec = D.path[S.tab] || D.path[0], all = flat(sec), first = all.find(l => !S.done[l.id]);
   const seg = h('div.seg', { role: 'group', 'aria-label': 'Percorsi' }, D.path.map((s, i) =>
     h('button', { 'aria-pressed': String(s === sec), onclick: () => { S.tab = i; save(); route(); } }, s.name)));
   let k = 0;
   const units = sec.units.map(u => {
     const ls = all.filter(l => l.unit === u), got = ls.filter(l => S.done[l.id]).length;
-    return h('section.unit', null,
-      h('header', null, h('h2', null, u.name), h('span', null, `${got} / ${ls.length}`)),
+    const next = sec.free ? ls.find(l => !S.done[l.id]) : first;        // free: every theme can be started on its own
+    return h(sec.free ? 'details.unit' : 'section.unit', sec.free && { open: S.unit === u.name, ontoggle: e => { if (e.target.open) { S.unit = u.name; save(); } } },
+      h(sec.free ? 'summary' : 'header', null, h('h2', null, u.name), h('span', null, `${got} / ${ls.length}`)),
       h('ol.path', null, ls.map(l => {
         const st = S.done[l.id] ? 'done' : l === next ? 'next' : 'locked', x = Math.sin(k++ * Math.PI / 3).toFixed(2);
         const lab = { done: 'completata', next: 'da fare', locked: 'bloccata' }[st];
@@ -93,14 +94,14 @@ function impara() {
       })));
   });
   const hello = Object.keys(S.done).length ? [] : [h('h1', null, 'Impara il parmigiano, poche parole alla volta'), h('p.note', null, 'Tocca la prima lezione per cominciare. Se sai già qualcosa, tocca una lezione più avanti: con una breve prova puoi saltarci direttamente.')];
-  return [...hello, seg, ...units];
+  return [...hello, seg, sec.free && h('p.note', null, 'Parole meno comuni, divise per tema. Scegli quello che ti interessa: non serve seguire l’ordine.'), ...units].filter(Boolean);
 }
 function ask(title, text, ...buttons) {
   dlg.replaceChildren(h('h2', null, title), h('p', null, text), h('div.row', null, buttons.map(([t, fn, ghost]) => h(ghost ? 'button.btn.ghost' : 'button.btn', { onclick: () => { dlg.close(); fn?.(); } }, t))));
   dlg.showModal();
 }
 function askSkip(sec, l) {
-  const all = flat(sec), before = all.slice(0, all.indexOf(l)).filter(x => !S.done[x.id]);
+  const all = flat(sec).filter(x => !sec.free || x.unit === l.unit), before = all.slice(0, all.findIndex(x => x.id === l.id)).filter(x => !S.done[x.id]);
   ask('Vuoi saltare fin qui?', 'Dodici domande sulle lezioni precedenti. Con non più di due errori le sblocchi tutte.',
     ['Fai la prova', () => start(shuffle(before.flatMap(x => x.ids)).slice(0, 12), 'test', { before })], ['Annulla', null, true]);
 }
@@ -236,7 +237,7 @@ function finish() {
   }
   const title = !pass ? 'Non ancora' : s.mode === 'test' ? 'Prova superata!' : s.mode === 'review' ? 'Ripasso finito!' : 'Lezione finita!';
   const text = !pass ? 'Troppi errori per saltare: riparti dalle lezioni precedenti, ci arrivi in fretta.' : `Hai guadagnato ${pts} punti${s.errors ? '' : ' senza nemmeno un errore'}. ${S.streak === 1 ? 'Torna domani per iniziare una serie.' : `Sei a ${S.streak} giorni di fila.`}`;
-  const sec = s.extra.lesson && D.path.find(p => p.units.includes(s.extra.lesson.unit)), next = sec && flat(sec).find(l => !S.done[l.id]);
+  const sec = s.extra.lesson && D.path.find(p => p.units.includes(s.extra.lesson.unit)), todo = sec ? flat(sec).filter(l => !S.done[l.id]) : [], next = sec?.free ? todo.find(l => l.unit === s.extra.lesson.unit) : todo[0];
   const main = next ? h('button.btn', { onclick: () => start(next.ids, 'lesson', { lesson: next }) }, 'Prossima lezione') : h('button.btn', { onclick: route }, 'Continua');
   app.replaceChildren(h('div.end', null, h('img', { src: 'favicon.svg', alt: '' }), h('h1', null, title), h('p', null, text),
     s.missed.size ? h('div', null, h('p.note', null, 'Da rivedere:'), h('ul', null, [...s.missed].map(w => h('li', null, h('b.pr', null, w.p), ' = ' + w.i)))) : null,

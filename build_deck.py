@@ -197,6 +197,22 @@ for i, n in enumerate(rest): n["tier"] = 2 if i < 1000 else 3
 words = t1 + rest
 order = {fold(n["pr"]): i for i, n in enumerate(words)}
 
+# ---------- themes and corrections for the less common words, see altre_lezioni.txt ----------
+more, left_out, gloss, theme = collections.OrderedDict(), set(), {}, ""
+for line in (ROOT / "altre_lezioni.txt").read_text().splitlines():
+    if line.startswith("## "): theme = line[3:].strip()
+    elif not line.strip() or line.startswith("#"): continue
+    elif theme == "Traduzioni corrette": k, v = line.split(" = "); gloss[fold(k)] = v.strip()
+    else:
+        ids = [fold(x) for x in line.split(",")]
+        if theme == "Fuori dalle lezioni": left_out |= set(ids)
+        else: more[theme] = ids
+listed = [x for v in more.values() for x in v] + sorted(left_out)
+assert len(listed) == len(set(listed)) and set(listed) | set(gloss) <= {fold(n["pr"]) for n in words if n["tier"] == 3}
+for n in words:
+    n["key"] = n["it"]                          # the card's identity in Anki: corrections must not change it
+    n["it"] = gloss.get(fold(n["pr"]), n["it"])
+
 for n in words:
     e = n["e"]
     mine = [] if n["attested"] else [v for v in map(clean_eq, eqs[e["uid"]]) if v]
@@ -273,7 +289,7 @@ for i, n in enumerate(words):
     label = lambda xs: [x[:-1] + ", Capacchi)" if x.endswith(")") else x + " (Capacchi)" for x in xs]
     g = f[:4] + [", ".join(filter(None, [f[4], *label(n["cap"])])), ", ".join(filter(None, [f[5], *label(n["capd"])])), f[6]]
     decks[n["tier"]].add_note(genanki.Note(W, [h(x) for x in g] + [ex, h(source), e["uid"]],
-        guid=genanki.guid_for("parmigiano-w", fold(n["pr"]), n["it"]), due=i))
+        guid=genanki.guid_for("parmigiano-w", fold(n["pr"]), n["key"]), due=i))
     rows.append([NAMES[n["tier"]].split("::")[1]] + f + [source, ", ".join(n["cap"]), ", ".join(n["capd"])])
 for i, p in enumerate(phrases_out):
     decks[4].add_note(genanki.Note(P, [h(p["pr"]), h(p["it"]), h(p["d"]), h(nice(p["e"]["parent_lemma"])), src(p["e"]), p["e"]["uid"]],
@@ -328,10 +344,18 @@ for line in (ROOT / "frasi.txt").read_text().splitlines():
         if old: items[items.index(old)] = {**w, **{k: old[k] for k in ("d",) if k in old}, "m": old["i"]}
         else: items.append(w)
         sentences.setdefault(theme, []).append(uid)
+by_id = {w["id"]: w for w in items}
+rest = [w for w in items if w["t"] == 3 and w["id"] not in set(listed)]
+def kind(w):
+    if w.get("c", "verbo") == "verbo" and re.search(r"([aeiou]r|[aei]rs|res)$", fold(w["p"])) and re.search(r"(are|ere|ire|rre|rsi)$", w["i"]): return "Verbi"
+    return "Aggettivi" if w.get("c") in ("agg.", "part.") else "Parole varie"
+others = [dict(name=f"{k} {i + 1}", lessons=chunks(u, 8)) for k in ("Verbi", "Aggettivi", "Parole varie")
+          for i, u in enumerate(chunks([w["id"] for w in rest if kind(w) == k], 80))]
 path = [dict(name="Essenziali", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in themes.items()]),
         dict(name="Parole comuni", units=[dict(name=f"Parole comuni {i + 1}", lessons=chunks(u, 8)) for i, u in enumerate(chunks(common, 40))]),
         dict(name="Espressioni", units=[dict(name=t, lessons=chunks(ids, 5)) for t, ids in idioms.items()]),
-        dict(name="Frasi", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in sentences.items()])]
+        dict(name="Frasi", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in sentences.items()]),
+        dict(name="Altre parole", free=1, units=[dict(name=t, lessons=chunks(ids, 8)) for t, ids in more.items()] + others)]
 (ROOT / "docs").mkdir(exist_ok=True)
 (ROOT / "docs/data.json").write_text(json.dumps(dict(items=items, path=path), ensure_ascii=False, separators=(",", ":")))
 print("web app:", len(items), "entries,", [(s["name"], len(s["units"]), sum(len(u["lessons"]) for u in s["units"])) for s in path])
