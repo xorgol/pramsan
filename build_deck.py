@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Build parmigiano.apkg and the web app data (docs/data.json) from the local copy of the Malaspina dictionary.
+
+    uv run --with genanki --with wordfreq build_deck.py
+
+Words are ordered by how common their Italian equivalent is today (wordfreq).
+Slang (Furbesco), trade jargon, cross-reference stubs and OCR noise are left out.
+"""
+import collections, csv, difflib, html, json, re, sqlite3, unicodedata
+from pathlib import Path
+import genanki
+from wordfreq import zipf_frequency
+
+ROOT = Path(__file__).resolve().parent
+db = sqlite3.connect(f"file:{ROOT/'data/dictionary.sqlite'}?mode=ro", uri=True)
+db.row_factory = sqlite3.Row
+MIN_ZIPF = 3.0
+MAX_PHRASES = 1500
+
+def fold(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if c.isalpha())
+def toks(s):
+    return [t for t in (fold(x) for x in re.split(r"[\s,;.()!?-]+", s)) if t]
+def norm(s):
+    s = "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", s).replace("j", "i").strip(" .,;:")
+def zipf(w):
+    return zipf_frequency(w, "it")
+def nice(lemma):
+    return lemma.lower().replace("’", "'").strip(" .,;")
+def sim(a, b):
+    return difflib.SequenceMatcher(None, fold(a), fold(b)).ratio()
+
+ABBR = {"s", "m", "f", "v", "n", "ss", "sm", "sf", "fr", "zo", "nm", "en", "an", "all", "ass", "alt", "att", "poss", "possess", "poet", "pl", "at", "t", "rive",
+        "prop", "fig", "dim", "imp", "ecc", "per estens", "per simil", "com", "art", "es", "sin", "ri", "di", "add", "agg", "avv", "sost"}
+WORD_IT = re.compile(r"[a-zàèéìíòóùú']+(?: [a-zàèéìíòóùú']+){0,3}")
+WORD_PR = re.compile(r"[A-ZÀÈÉÌÍÒÓÙÚÂÊÎÔÛÄËÏÖÜ'’]{2,}")
+
+def clean_eq(v):
+    """An Italian equivalent, or None if it is an abbreviation / OCR debris."""
+    v = re.sub(r"\s+", " ", v).strip(" .,;:").lower()
+    if not WORD_IT.fullmatch(v) or set(v.split()) & ABBR or re.match(r"(e|per|ma|nome) ", v):
+        return None
+    if any(zipf(w) < 1.0 and zipf(w.replace("j", "i")) < 1.0 for w in re.split(r"[ ']", v) if w):
+        return None
+    return v
+
+def clean_def(d, limit=220):
+    d = re.sub(r"\s+", " ", d or "").strip()
+    d = re.sub(r"(^|(?<=[.;] ))V\. (anche )?[A-ZÀ-Ý][\w'’]*( [\w'’]+)?\.?", "", d).strip(" •=")
+    if re.search(r"[^\x20-\x7eÀ-ÿ’‘“”–—]", d): return ""
+    # cut before a run-in sub-entry (several capitals in a row) picked up by OCR
+    d = re.split(r"[A-ZÀ-Ý']{4,}", d)[0].strip()
+    if len(d) > limit:
+        cut = max(d.rfind(". ", 0, limit), d.rfind("; ", 0, limit))
+        d = d[:cut + 1] if cut > 40 else d[:limit].rsplit(" ", 1)[0] + "…"
+    return d if len(d) > 5 else ""
+
+SKIP = {"malvasia"}                              # OCR errors found while reviewing
+entries = [dict(r) for r in db.execute("select * from dictionary_entries where lemma is not null")]
+eqs = collections.defaultdict(list)
+for r in db.execute("select * from entry_equivalents where is_proposed=0 order by entry_uid, ordinal"):
+    eqs[r["entry_uid"]].append(r["value"])
+CAT = {"sost. m.": "s. m.", "sost. f.": "s. f.", "sost. m. pl.": "s. m. pl.", "sost. f. pl.": "s. f. pl.",
+       "verbo att.": "verbo", "verbo neutro": "verbo", "verbo neutro pass.": "verbo", "v. a": "verbo",
+       "agg. m.": "agg.", "agg. f.": "agg.", "agg.": "agg.", "add.": "agg.", "avverbio": "avv.",
+       "pron.": "pron.", "preposizione": "prep.", "interiezione": "inter.", "part.": "part."}
+def cat(e): return CAT.get((e["category"] or "").strip(), "")
+def src(e): return f"Malaspina, vol. {e['volume']}" + (f", scansione p. {e['pdf_page']}" if e["pdf_page"] else "")
+
+general = [e for e in entries if not e["ambito"]]
+lemmas = [e for e in general if e["type"] == "lemma" and WORD_PR.fullmatch(e["lemma"])]
+by_uid = {e["uid"]: e for e in entries}
+by_lemma = collections.defaultdict(list)
+for e in general:
+    if e["type"] in ("lemma", "da_rivedere"): by_lemma[fold(e["lemma"])].append(e)
+kids = collections.Counter(fold(e["parent_lemma"]) for e in entries if e["parent_lemma"])
+tokfreq = collections.Counter(t for e in entries for t in toks(e["lemma"]))
+containing = collections.defaultdict(list)
+for e in general:
+    for t in set(toks(e["lemma"])): containing[t].append(e)
+
+# ---------- phrases ----------
+END_BAD = {"di","a","da","in","con","su","per","il","lo","la","i","gli","le","un","una","o","e","che","del","della","al","alla","non","si","ad","ed","od","fig","estens","simil","sim","ecc","detto","cioè","anche"}
+phrases = []
+for e in general:
+    if e["type"] != "locuzione" or not re.fullmatch(r"[A-ZÀ-Ý'’ ]+", e["lemma"]): continue
+    t = e["lemma"].split()
+    if not 2 <= len(t) <= 7 or any(tokfreq[x] < 3 for x in toks(e["lemma"])): continue
+    vals = [re.sub(r"\s+", " ", v).strip(" .,;:") for v in eqs[e["uid"]]]
+    d = (e["definition"] or "").strip()
+    if not vals or (d and d[0].islower()): continue          # equivalent cut mid-sentence
+    if vals[0].count(" ") == 0 and len(vals) > 1 and vals[1][:1].islower(): continue  # wrongly split on "o"
+    good = []
+    for v in vals:
+        v = re.sub(r"^(e|ed|o|od|cioè|per)( anche)? ", "", v, flags=re.I)
+        v = re.split(r",? (?:e|ed) (?:fig|per estens|per simil|anche|sim)\b", v)[0]
+        w = [x for x in re.split(r"[ ']", v.lower()) if x]
+        if not w or not re.fullmatch(r"[A-Za-zÀ-ÿ' ]+", v) or w[-1] in END_BAD or v.lower() in ABBR: break
+        if any(zipf(x) < 1.5 and zipf(x.replace("j", "i")) < 1.5 for x in w): break
+        good.append(v)
+    if not good or len(good[0]) < 3: continue
+    pr = nice(e["lemma"])
+    if re.search(r"(^| )(da|d'|e|a|in|con|per|o|el|la|il|ch'|n'|dal|dla|del|dil)$", pr) or re.search(r"[A-Z]{2}", "".join(good)):
+        continue                                            # cut-off phrase
+    if not re.search(r"(ar|er|ir|or)s?$", fold(t[0])) and re.search(r" (d'|da |dal|del|dla|dl'|dil|di )", pr) and sim(pr, good[0]) < .45:
+        continue                                            # names of parts of tools, plants etc.
+    phrases.append(dict(e=e, pr=nice(e["lemma"]), it="; ".join(good[:3]), d=clean_def(e["definition"]),
+                        parent=fold(e["parent_lemma"] or "")))
+ph_by_parent = collections.defaultdict(list)
+for p in phrases: ph_by_parent[p["parent"]].append(p)
+
+# ---------- words ----------
+notes, dropped, unglossed = [], [], []          # dicts: it, pr, tier
+used = {}                        # folded lemma -> note
+def add(it, pr, e, tier, z, attested="", theme=""):
+    k = fold(pr)
+    if k in used and tier != 1: return None
+    n = dict(it=it, pr=pr, e=e, tier=tier, z=z, attested=attested, theme=theme, var=[], syn=[])
+    used[k] = n; notes.append(n); return n
+
+def curated(name, tier):
+    theme = ""
+    for line in (ROOT / name).read_text().splitlines():
+        if line.startswith("## "): theme = line[3:].strip()
+        if not line.strip() or line.startswith("#"): continue
+        it, pr = (x.strip() for x in line.split(" = "))
+        pr, _, uid = (x.strip() for x in pr.partition("@"))
+        mains = [norm(x.strip(" ?")) for x in it.split(",")]
+        main = it.split(",")[0].strip(" ?").lower()
+        if uid:
+            e = by_uid[uid]; assert fold(e["lemma"]) == fold(pr), (pr, e["lemma"])
+            add(it, pr, e, tier, zipf(main), theme=theme); continue
+        cand = by_lemma.get(fold(pr), []) if " " not in pr else [e for e in general if fold(e["lemma"]) == fold(pr)]
+        def fit(e):
+            txt = [norm(v) for v in eqs[e["uid"]]]
+            return any(m in txt for m in mains) * 3 + any(re.search(rf"\b{re.escape(m)}\b", x) for m in mains for x in txt + [norm(e["definition"] or "")[:80]]) * 2 + (e["type"] == "lemma") * .5
+        cand = sorted(cand, key=fit, reverse=True)
+        if cand and fit(cand[0]) >= 2: add(it, pr, cand[0], tier, zipf(main), theme=theme)
+        elif containing.get(fold(pr)) or cand:
+            c = sorted(cand or containing[fold(pr)], key=lambda e: (-(fit(e) >= 2), len(e["lemma"])))[0]
+            add(it, pr, c, tier, zipf(main), attested=nice(c["lemma"]), theme=theme)
+            if fit(c) < 2: unglossed.append((pr, it, nice(c["lemma"])))
+        else: dropped.append((name, it, pr))
+curated("essenziali.txt", 1)
+curated("altre_parole.txt", 2)
+
+pairs = collections.defaultdict(list)
+for e in lemmas:
+    for i, v in enumerate(eqs[e["uid"]]):
+        v = clean_eq(v)
+        if v and " " not in v and "'" not in v and zipf(v) >= MIN_ZIPF and len(v) > 2:
+            pairs[fold(e["lemma"])].append((v, i, e, sim(e["lemma"], v)))
+best = []
+for k, ps in pairs.items():
+    v, i, e, s = max(ps, key=lambda p: p[3] * 2 - p[1] * .5 + zipf(p[0]) * .12)
+    if s >= .6 and i <= 2: best.append((zipf(v) + min(kids[k], 20) / 40 - i * .2, v, e, s))
+best.sort(key=lambda b: -b[0])
+have = collections.defaultdict(list)
+for n in notes:
+    for part in n["it"].split(","): have[fold(part)].append(n)
+identical = 0
+for z, v, e, s in best:
+    pr = nice(e["lemma"])
+    if fold(pr) in used or pr in SKIP: continue
+    if fold(pr) == fold(v): identical += 1; continue        # same as Italian, nothing to learn
+    twin = next((n for n in have[fold(v)]), None)
+    if twin:                                   # same Italian word: spelling variant or synonym, no extra card
+        (twin["var"] if sim(pr, twin["pr"]) >= .75 else twin["syn"]).append(pr); continue
+    n = add(v, pr, e, 2, z); have[fold(v)].append(n)
+
+t1 = [n for n in notes if n["tier"] == 1]
+rest = sorted((n for n in notes if n["tier"] == 2), key=lambda n: -n["z"])
+for i, n in enumerate(rest): n["tier"] = 2 if i < 1000 else 3
+words = t1 + rest
+order = {fold(n["pr"]): i for i, n in enumerate(words)}
+
+for n in words:
+    e = n["e"]
+    mine = [] if n["attested"] else [v for v in map(clean_eq, eqs[e["uid"]]) if v]
+    have_it = {fold(x) for x in n["it"].split(",")}
+    n["other"] = [v for v in dict.fromkeys(mine) if fold(v) not in have_it][:4]
+    n["d"] = "" if n["attested"] else clean_def(e["definition"])
+    exs = sorted(ph_by_parent[fold(n["pr"])], key=lambda p: (len(p["pr"].split()), len(p["it"])))
+    n["ex"] = [p for p in exs if sim(p["pr"], n["pr"]) < .95][:3]
+
+ph_sel = sorted((p for p in phrases if p["parent"] in order),
+                key=lambda p: (order[p["parent"]] // 100, len(p["pr"].split())))
+seen, per, out = set(), collections.Counter(), []
+for p in ph_sel:
+    if fold(p["pr"]) in seen or fold(p["pr"]) in order or per[p["parent"]] >= 15: continue
+    if sim(p["pr"], p["it"]) > .92: continue    # transparent, nothing to learn
+    seen.add(fold(p["pr"])); per[p["parent"]] += 1; out.append(p)
+phrases_out = out[:MAX_PHRASES]
+
+# ---------- Anki ----------
+CSS = """.card{font-family:Georgia,serif;font-size:20px;text-align:center;line-height:1.45;max-width:36rem;margin:0 auto;padding:1rem}
+.w{font-size:34px;font-weight:bold}.c{font-size:15px;opacity:.65;font-style:italic}.d{margin-top:.8rem;font-size:17px}
+.x{margin-top:1rem;font-size:16px;text-align:left;border-left:3px solid #c9a227;padding-left:.8rem}
+.v{font-size:16px;margin-top:.5rem}.s{margin-top:1.2rem;font-size:12px;opacity:.55}"""
+BACK = """{{#Altri}}<div class=v>anche: {{Altri}}</div>{{/Altri}}{{#Varianti}}<div class=v>varianti: {{Varianti}}</div>{{/Varianti}}
+{{#Sinonimi}}<div class=v>si dice anche: {{Sinonimi}}</div>{{/Sinonimi}}{{#Definizione}}<div class=d>{{Definizione}}</div>{{/Definizione}}
+{{#Esempi}}<div class=x>{{Esempi}}</div>{{/Esempi}}<div class=s>{{Fonte}}</div>"""
+W = genanki.Model(1784201856, "Parmigiano – parola",
+    fields=[{"name": f} for f in ("Parmigiano","Italiano","Categoria","Altri","Varianti","Sinonimi","Definizione","Esempi","Fonte","ID")],
+    templates=[
+      {"name": "Parmigiano → Italiano", "qfmt": "<div class=w>{{Parmigiano}}</div>",
+       "afmt": "{{FrontSide}}<hr id=answer><div class=w>{{Italiano}}</div><div class=c>{{Categoria}}</div>" + BACK},
+      {"name": "Italiano → Parmigiano", "qfmt": "<div class=c>in parmigiano?</div><div class=w>{{Italiano}}</div><div class=c>{{Categoria}}</div>",
+       "afmt": "{{FrontSide}}<hr id=answer><div class=w>{{Parmigiano}}</div>" + BACK}], css=CSS, sort_field_index=0)
+P = genanki.Model(1784201857, "Parmigiano – espressione",
+    fields=[{"name": f} for f in ("Parmigiano","Italiano","Definizione","Parola","Fonte","ID")],
+    templates=[{"name": "Parmigiano → Italiano", "qfmt": "<div class=w>{{Parmigiano}}</div>",
+      "afmt": "{{FrontSide}}<hr id=answer><div class=w style='font-size:26px'>{{Italiano}}</div>{{#Definizione}}<div class=d>{{Definizione}}</div>{{/Definizione}}<div class=s>{{Parola}} · {{Fonte}}</div>"}], css=CSS)
+ABOUT = """Vocabolario di base del dialetto parmigiano, dal <i>Vocabolario parmigiano-italiano</i> di Carlo Malaspina (1856–59), database digitale di FuoriFuoco APS (mocodit.fuorifuocoaps.org).
+Grafia ottocentesca: <b>oeu</b> = eu francese; <b>é</b> chiusa, <b>è</b> aperta; <b>n'n</b>, <b>s'c</b>: le due lettere si pronunciano staccate."""
+NAMES = {1: "Parmigiano::1 Essenziali", 2: "Parmigiano::2 Parole comuni", 3: "Parmigiano::3 Altre parole", 4: "Parmigiano::4 Espressioni"}
+decks = {0: genanki.Deck(1784201800, "Parmigiano", ABOUT)}
+decks.update({i: genanki.Deck(1784201800 + i, n, ABOUT) for i, n in NAMES.items()})
+h = html.escape
+rows = []
+for i, n in enumerate(words):
+    e = n["e"]
+    ex = "<br>".join(f"<b>{h(p['pr'])}</b> – {h(p['it'])}" for p in n["ex"])
+    source = src(e) + (f" (in «{n['attested']}»)" if n["attested"] and fold(n["attested"]) != fold(n["pr"]) else "")
+    if n["pr"] in {u[0] for u in unglossed}: source += " – traduzione aggiunta a mano, non data dal vocabolario"
+    c = "" if n["attested"] else cat(e)
+    f = [n["pr"], n["it"], c, ", ".join(n["other"]), ", ".join(dict.fromkeys(n["var"])), ", ".join(list(dict.fromkeys(n["syn"]))[:3]), n["d"]]
+    decks[n["tier"]].add_note(genanki.Note(W, [h(x) for x in f] + [ex, h(source), e["uid"]],
+        guid=genanki.guid_for("parmigiano-w", fold(n["pr"]), n["it"]), due=i))
+    rows.append([NAMES[n["tier"]].split("::")[1]] + f + [source])
+for i, p in enumerate(phrases_out):
+    decks[4].add_note(genanki.Note(P, [h(p["pr"]), h(p["it"]), h(p["d"]), h(nice(p["e"]["parent_lemma"])), src(p["e"]), p["e"]["uid"]],
+        guid=genanki.guid_for("parmigiano-p", p["e"]["uid"]), due=i))
+    rows.append(["4 Espressioni", p["pr"], p["it"], "", "", "", "", p["d"], src(p["e"])])
+genanki.Package(list(decks.values())).write_to_file(ROOT / "parmigiano.apkg")
+with open(ROOT / "parmigiano.csv", "w", newline="") as fh:
+    w = csv.writer(fh); w.writerow("mazzo parmigiano italiano categoria altri_significati varianti sinonimi definizione fonte".split()); w.writerows(rows)
+
+# ---------- web app (docs/) ----------
+RUDE = re.compile(r"cag|merd|cul|pis|stupr|puttan|bordell|cazz|fott|ebre|giude|coion|coglion|ruffian")
+def web(key, pr, it, tier, src, **kw):
+    d = dict(id=key, p=pr, i=it, t=tier, s=src); d.update({k: v for k, v in kw.items() if v}); return d
+items = []
+for n, row in zip(words, rows):
+    _, pr, it, c, _, _, _, d, source = row
+    items.append(web(fold(pr), pr, it, n["tier"], source, c=c, a=n["other"], v=list(dict.fromkeys(n["var"])),
+        y=list(dict.fromkeys(n["syn"]))[:3], d=d, x=[[p["pr"], p["it"]] for p in n["ex"]],
+        o=int(max(sim(pr, x) for x in it.split(",")) < .6)))
+for p in phrases_out:
+    items.append(web(p["e"]["uid"], p["pr"], p["it"], 4, src(p["e"]), d=p["d"]))
+def chunks(ids, size):
+    k = max(1, round(len(ids) / size)); return [ids[i * len(ids) // k:(i + 1) * len(ids) // k] for i in range(k)]
+themes = collections.OrderedDict()
+for n in t1: themes.setdefault(n["theme"], []).append(fold(n["pr"]))
+common = [w["id"] for w in items if w["t"] == 2 and not RUDE.search(w["p"] + " " + w["i"])]
+idioms, theme = collections.OrderedDict(), ""          # hand-picked, with modern Italian glosses
+by_id = {w["id"]: w for w in items}
+for line in (ROOT / "espressioni.txt").read_text().splitlines():
+    if line.startswith("## "): theme = line[3:].strip()
+    elif " = " in line and not line.startswith("#"):
+        uid, gloss = line.split(" = ", 1)
+        w = by_id.get(uid)
+        if not w:
+            p = next(p for p in phrases if p["e"]["uid"] == uid)
+            w = web(uid, p["pr"], p["it"], 4, src(p["e"]), d=p["d"]); items.append(w)
+        w["m"], w["i"] = w["i"], gloss           # m = Malaspina's own rendering
+        idioms.setdefault(theme, []).append(uid)
+path = [dict(name="Essenziali", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in themes.items()]),
+        dict(name="Parole comuni", units=[dict(name=f"Parole comuni {i + 1}", lessons=chunks(u, 8)) for i, u in enumerate(chunks(common, 40))]),
+        dict(name="Espressioni", units=[dict(name=t, lessons=chunks(ids, 5)) for t, ids in idioms.items()])]
+(ROOT / "docs").mkdir(exist_ok=True)
+(ROOT / "docs/data.json").write_text(json.dumps(dict(items=items, path=path), ensure_ascii=False, separators=(",", ":")))
+print("web app:", len(items), "entries,", [(s["name"], len(s["units"]), sum(len(u["lessons"]) for u in s["units"])) for s in path])
+print("words per deck:", dict(collections.Counter(n["tier"] for n in words)), "phrases:", len(phrases_out), "of", len(out), "eligible")
+print("present in the dictionary, but this meaning is not spelled out there:", unglossed)
+print("identical to Italian, skipped:", identical)
+print("dropped, not in dictionary:", dropped)

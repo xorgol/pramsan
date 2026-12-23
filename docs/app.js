@@ -1,0 +1,282 @@
+'use strict';
+const REPO = 'https://github.com/xorgol/pramsan';
+const DAYS = [0, 1, 3, 7, 14, 30, 60];           // review intervals, by box
+const $ = s => document.querySelector(s);
+const app = $('#app'), dlg = $('#dlg');
+
+// ---------- helpers ----------
+function h(tag, props, ...kids) {
+  const [name, ...cls] = tag.split('.'), el = document.createElement(name || 'div');
+  if (cls.length) el.className = cls.join(' ');
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+const fold = s => s.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '');
+const exact = s => s.normalize('NFC').toLowerCase().replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// ---------- progress, kept in this browser only ----------
+const KEY = 'pramsan-v1';
+const fresh = () => ({ done: {}, srs: {}, xp: 0, streak: 0, last: '', tab: 0 });
+let S = fresh();
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* start fresh */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private mode */ } };
+const streak = () => (S.last === dayKey() || S.last === dayKey(-1)) ? S.streak : 0;
+function grade(id, ok) {
+  const box = ok ? Math.min((S.srs[id]?.[0] ?? 0) + 1, DAYS.length - 1) : 0;
+  S.srs[id] = [box, dayKey(DAYS[box])];
+}
+const due = () => Object.keys(S.srs).filter(id => W.has(id) && S.srs[id][1] <= dayKey()).sort((a, b) => S.srs[a][0] - S.srs[b][0]);
+
+// ---------- data ----------
+let D, W, wordPool, idiomPool;
+const meanings = w => new Set([...w.i.split(','), ...(w.a || [])].map(fold).filter(Boolean));
+const overlap = (a, b) => { const m = meanings(b); return [...meanings(a)].some(x => m.has(x)); };
+const isIdiom = w => w.t === 4;
+function distractors(w, n) {
+  const pool = shuffle(isIdiom(w) ? idiomPool : wordPool).filter(o => o.id !== w.id && !overlap(o, w) && !(w.y || []).includes(o.p));
+  const near = pool.filter(o => o.c === w.c && Math.abs(o.i.length - w.i.length) < 7);
+  return [...new Set([...near, ...pool])].slice(0, n);
+}
+function accepted(w) {
+  const same = isIdiom(w) ? [] : D.items.filter(o => o.t < 4 && o.i.split(',').some(x => w.i.split(',').some(y => fold(x) === fold(y)))).flatMap(o => [o.p, ...(o.v || [])]);
+  return [w.p, ...(w.v || []), ...(w.y || []), ...same];
+}
+
+// ---------- screens ----------
+const screens = { impara, ripassa, vocabolario, info };
+function route() {
+  if (!D) return;
+  const name = location.hash.slice(1), scr = screens[name] ? name : 'impara';
+  session = null; document.body.classList.remove('in-session');
+  if (dlg.open) dlg.close();
+  document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + scr ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const n = streak();
+  $('#stats').replaceChildren(h('div', { title: 'Giorni di fila' }, `${n} `, h('span', null, n === 1 ? 'giorno' : 'giorni')), h('div', { title: 'Punti' }, `${S.xp} `, h('span', null, 'punti')));
+  app.replaceChildren(...screens[scr]());
+  window.scrollTo(0, 0);
+  if (scr === 'impara') { const nx = app.querySelector('.node.next'); if (nx && Object.keys(S.done).length) nx.scrollIntoView({ block: 'center' }); }
+}
+const flat = sec => sec.units.flatMap(u => u.lessons.map((ids, i) => ({ id: `${sec.name}/${u.name}/${i}`, ids, unit: u, n: i + 1 })));
+
+function impara() {
+  const sec = D.path[S.tab] || D.path[0], all = flat(sec), next = all.find(l => !S.done[l.id]);
+  const seg = h('div.seg', { role: 'group', 'aria-label': 'Percorsi' }, D.path.map((s, i) =>
+    h('button', { 'aria-pressed': String(s === sec), onclick: () => { S.tab = i; save(); route(); } }, s.name)));
+  let k = 0;
+  const units = sec.units.map(u => {
+    const ls = all.filter(l => l.unit === u), got = ls.filter(l => S.done[l.id]).length;
+    return h('section.unit', null,
+      h('header', null, h('h2', null, u.name), h('span', null, `${got} / ${ls.length}`)),
+      h('ol.path', null, ls.map(l => {
+        const st = S.done[l.id] ? 'done' : l === next ? 'next' : 'locked', x = Math.sin(k++ * Math.PI / 3).toFixed(2);
+        const lab = { done: 'completata', next: 'da fare', locked: 'bloccata' }[st];
+        return h('li', { style: `--x:${x}` }, h(`button.node.${st}`, { 'aria-label': `${u.name}, lezione ${l.n}, ${lab}`, onclick: () => st === 'locked' ? askSkip(sec, l) : start(l.ids, 'lesson', { lesson: l }) }, st === 'done' ? '✓' : String(l.n)));
+      })));
+  });
+  const hello = Object.keys(S.done).length ? [] : [h('h1', null, 'Impara il parmigiano, poche parole alla volta'), h('p.note', null, 'Tocca la prima lezione per cominciare. Se sai già qualcosa, tocca una lezione più avanti: con una breve prova puoi saltarci direttamente.')];
+  return [...hello, seg, ...units];
+}
+function ask(title, text, ...buttons) {
+  dlg.replaceChildren(h('h2', null, title), h('p', null, text), h('div.row', null, buttons.map(([t, fn, ghost]) => h(ghost ? 'button.btn.ghost' : 'button.btn', { onclick: () => { dlg.close(); fn?.(); } }, t))));
+  dlg.showModal();
+}
+function askSkip(sec, l) {
+  const all = flat(sec), before = all.slice(0, all.indexOf(l)).filter(x => !S.done[x.id]);
+  ask('Vuoi saltare fin qui?', 'Dodici domande sulle lezioni precedenti. Con non più di due errori le sblocchi tutte.',
+    ['Fai la prova', () => start(shuffle(before.flatMap(x => x.ids)).slice(0, 12), 'test', { before })], ['Annulla', null, true]);
+}
+
+function ripassa() {
+  const d = due(), seen = Object.keys(S.srs).filter(id => W.has(id)), solid = seen.filter(id => S.srs[id][0] >= 4).length;
+  const out = [h('h1', null, 'Ripassa')];
+  if (!seen.length) return [...out, h('p', null, 'Qui tornano le parole che hai già incontrato, al momento giusto per non dimenticarle. Fai la prima lezione per iniziare.'), h('a', { href: '#impara' }, 'Vai alle lezioni')];
+  out.push(h('p', null, `Hai incontrato ${plural(seen.length, 'parola', 'parole')}; ${solid === 1 ? '1 è ben salda' : solid + ' sono ben salde'}.`));
+  if (d.length) out.push(h('p', null, d.length === 1 ? 'Oggi c’è 1 parola da ripassare.' : `Oggi ci sono ${d.length} parole da ripassare.`), h('button.btn', { onclick: () => start(d.slice(0, 12), 'review') }, 'Inizia il ripasso'));
+  else out.push(h('p', null, 'Per oggi sei in pari. Se vuoi, puoi allenarti lo stesso.'), h('button.btn', { onclick: () => start(shuffle(seen).slice(0, 12), 'review', { extra: true }) }, 'Allenati comunque'));
+  return out;
+}
+
+const details = w => [
+  w.a && h('p', null, 'Anche: ' + w.a.join(', ')),
+  w.v && h('p', null, 'Varianti: ' + w.v.join(', ')),
+  w.y && h('p', null, 'Si dice anche: ' + w.y.join(', ')),
+  w.m && fold(w.m) !== fold(w.i) && h('p', null, `Malaspina traduce: «${w.m}»`),
+  w.d && h('p', null, w.d),
+  ...(w.x || []).map(([p, i]) => h('p', null, h('b.pr', null, p), ' – ' + i)),
+];
+function vocabolario() {
+  const list = h('div'), count = h('p.note', { role: 'status' });
+  const show = q => {
+    const f = fold(q);
+    let r = D.items;
+    if (f) {
+      const score = w => { const p = fold(w.p), its = [w.i, ...w.i.split(','), ...(w.a || [])].map(fold); return p === f || its.includes(f) ? 0 : p.startsWith(f) || its.some(x => x.startsWith(f)) ? 1 : p.includes(f) || its.some(x => x.includes(f)) ? 2 : 9; };
+      r = r.map((w, i) => [score(w), i, w]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+    }
+    count.textContent = !r.length ? 'Nessun risultato. Prova con una parola italiana o senza accenti.' : r.length > 60 ? `${r.length.toLocaleString('it')} voci, ecco le prime 60` : plural(r.length, 'voce', 'voci');
+    list.replaceChildren(...r.slice(0, 60).map(w => h('details.word', null,
+      h('summary', null, h('span.pr', null, w.p), h('span', null, w.i), w.c && h('span.c', null, w.c)),
+      h('div.body', null, details(w), h('p.src', null, w.s)))));
+  };
+  show('');
+  return [h('h1', null, 'Vocabolario'), h('input.search', { type: 'search', placeholder: 'Cerca in parmigiano o in italiano', 'aria-label': 'Cerca una parola', autocapitalize: 'off', spellcheck: 'false', oninput: e => show(e.target.value) }), count, list];
+}
+
+function info() {
+  const a = (href, t) => h('a', { href }, t);
+  return [h('div.prose', null,
+    h('h1', null, 'Da dove vengono queste parole'),
+    h('p', null, 'Tutto il materiale viene dal ', h('em', null, 'Vocabolario parmigiano-italiano'), ' di Carlo Malaspina, stampato a Parma in quattro volumi tra il 1856 e il 1859.'),
+    h('p', null, 'Il database digitale è opera di ', h('strong', null, 'FuoriFuoco APS'), ', con il progetto ', a('https://mocodit.fuorifuocoaps.org/', 'Mo Co’ Dit'), ', realizzato con il sostegno del Comune di Parma e della Regione Emilia-Romagna. Per consultare il vocabolario completo, con quasi 55.000 voci, usa la loro app (', a('https://github.com/FuoriFuoco-APS/Mo-Co-Dit', 'codice su GitHub'), ').'),
+    h('p', null, 'Pramsan è un progetto indipendente: non è un prodotto di FuoriFuoco APS.'),
+    h('h2', null, 'Come si legge'),
+    h('ul', null, h('li', null, h('b', null, 'oeu'), ' si pronuncia come ', h('em', null, 'eu'), ' in francese: ', h('b.pr', null, 'foèugh'), ', fuoco.'),
+      h('li', null, h('b', null, 'é'), ' è stretta, ', h('b', null, 'è'), ' è aperta.'),
+      h('li', null, 'L’apostrofo in mezzo alla parola separa due suoni: ', h('b.pr', null, 'farén\'na'), ', farina.')),
+    h('h2', null, 'Cosa tenere presente'),
+    h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione.'),
+    h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto.'),
+    h('h2', null, 'Anche in Anki'),
+    h('p', null, 'Le stesse parole sono disponibili come mazzo di 8.530 carte: ', a(REPO + '/raw/main/parmigiano.apkg', 'scarica il mazzo Anki'), '. Il codice di questa app è ', a(REPO, 'su GitHub'), '.'),
+    h('h2', null, 'I tuoi progressi'),
+    h('p', null, 'Restano solo in questo browser: niente account, niente tracciamento.'),
+    h('button.btn.ghost', { onclick: () => ask('Cancellare i progressi?', 'Lezioni, punti e ripassi verranno azzerati. Non si può annullare.', ['Cancella tutto', () => { S = fresh(); save(); location.hash = '#impara'; }], ['Annulla', null, true]) }, 'Cancella i progressi'))];
+}
+
+// ---------- lesson engine ----------
+let session = null;
+function start(ids, mode, extra = {}) {
+  const ws = ids.map(id => W.get(id)), q = [];
+  const recall = w => ({ k: isIdiom(w) ? 'tiles' : Math.random() < .5 ? 'type' : 'toPr', w });
+  if (mode === 'lesson') {
+    for (let i = 0; i < ws.length; i += 3) {
+      const g = ws.slice(i, i + 3);
+      q.push(...g.filter(w => (w.o || isIdiom(w)) && !S.srs[w.id]).map(w => ({ k: 'intro', w })));
+      q.push(...shuffle(g).map(w => ({ k: 'toIt', w })));
+    }
+    if (ws.length >= 4) q.push({ k: 'match', ws: shuffle(ws).slice(0, isIdiom(ws[0]) ? 4 : 5) });
+    q.push(...shuffle(ws).map(recall));
+  } else if (mode === 'review') q.push(...ws.map(w => (S.srs[w.id]?.[0] ?? 0) < 2 && Math.random() < .5 ? { k: 'toIt', w } : recall(w)));
+  else q.push(...ws.map((w, i) => ({ k: i % 2 ? 'toPr' : 'toIt', w })));
+  session = { q, mode, extra, total: q.length, ok: 0, errors: 0, missed: new Set() };
+  document.body.classList.add('in-session');
+  step();
+}
+function quit() {
+  if (!session.ok) return route();
+  ask('Vuoi uscire?', 'I progressi di questa lezione andranno persi.', ['Continua la lezione'], ['Esci', route, true]);
+}
+function step() {
+  const s = session; if (!s) return;
+  if (!s.q.length || (s.mode === 'test' && s.errors > 2)) return finish();
+  s.cur = s.q.shift(); s.locked = false;
+  const body = kinds[s.cur.k](s.cur);
+  app.replaceChildren(h('div.session', null,
+    h('div.bar', null, h('button.x', { 'aria-label': 'Esci dalla lezione', onclick: quit }, '×'),
+      h('div.track', { role: 'progressbar', 'aria-label': 'Avanzamento', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(s.ok / s.total * 100) }, h('i', { style: `width:${s.ok / s.total * 100}%` }))),
+    body));
+  window.scrollTo(0, 0);
+  (app.querySelector('.typed, .intro .btn, .intro + .btn') || app).focus({ preventScroll: true });
+}
+function answer(ok, note) {
+  const s = session, c = s.cur; if (s.locked) return; s.locked = true;
+  const w = c.w;
+  if (w && !c.retry && s.mode !== 'test') (s.marks ||= new Map()).set(w.id, (s.marks.get(w.id) ?? true) && ok);
+  if (ok) s.ok++; else { s.errors++; if (w) s.missed.add(w); if (s.mode === 'test') s.ok++; else s.q.push({ ...c, retry: true }); }
+  const go = h('button.btn', { onclick: step }, 'Continua');
+  const extra = w && [w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.d && h('p.more', null, w.d), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])];
+  app.append(h(`div.fb.${ok ? 'ok' : 'no'}`, { role: 'status' }, h('div', null, h('div', null,
+    h('h2', null, ok ? ['Esatto!', 'Giusto!', 'Ben fatto!'][Math.random() * 3 | 0] : 'Non proprio'),
+    w && (!ok || note) && h('p', null, note ? note + ' ' : '', h('b.pr', null, w.p), ' = ' + w.i), extra), go)));
+  go.focus({ preventScroll: true });
+}
+function finish() {
+  const s = session, pass = s.mode !== 'test' || s.errors <= 2; let pts = 0;
+  if (pass) {
+    pts = s.mode === 'test' ? 20 : 10 + (s.errors ? 0 : 5);
+    if (s.mode === 'test') s.extra.before.forEach(l => { S.done[l.id] = 1; l.ids.forEach(id => { S.srs[id] ||= [1, dayKey(1 + (Math.random() * 7 | 0))]; }); });
+    else s.marks?.forEach((ok, id) => { if (!(s.extra.extra && ok)) grade(id, ok); });
+    if (s.extra.lesson) S.done[s.extra.lesson.id] = 1;
+    S.streak = S.last === dayKey() ? S.streak : streak() + 1; S.last = dayKey(); S.xp += pts; save();
+  }
+  const title = !pass ? 'Non ancora' : s.mode === 'test' ? 'Prova superata!' : s.mode === 'review' ? 'Ripasso finito!' : 'Lezione finita!';
+  const text = !pass ? 'Troppi errori per saltare: riparti dalle lezioni precedenti, ci arrivi in fretta.' : `Hai guadagnato ${pts} punti${s.errors ? '' : ' senza nemmeno un errore'}. ${S.streak === 1 ? 'Torna domani per iniziare una serie.' : `Sei a ${S.streak} giorni di fila.`}`;
+  const sec = s.extra.lesson && D.path.find(p => p.units.includes(s.extra.lesson.unit)), next = sec && flat(sec).find(l => !S.done[l.id]);
+  const main = next ? h('button.btn', { onclick: () => start(next.ids, 'lesson', { lesson: next }) }, 'Prossima lezione') : h('button.btn', { onclick: route }, 'Continua');
+  app.replaceChildren(h('div.end', null, h('img', { src: 'favicon.svg', alt: '' }), h('h1', null, title), h('p', null, text),
+    s.missed.size ? h('div', null, h('p.note', null, 'Da rivedere:'), h('ul', null, [...s.missed].map(w => h('li', null, h('b.pr', null, w.p), ' = ' + w.i)))) : null,
+    h('div.row', null, main, next && h('button.btn.ghost', { onclick: route }, 'Torna al percorso'))));
+  s.cur = null; main.focus();
+}
+
+function choice(w, askText, prompt, promptCls, label, optCls) {
+  const seen = new Set([label(w)]), opts = [w];
+  for (const o of distractors(w, 12)) { if (opts.length === 4) break; if (!seen.has(label(o))) { seen.add(label(o)); opts.push(o); } }
+  const btns = shuffle(opts).map((o, i) => h(`button.opt${optCls}`, { 'data-id': o.id, onclick: e => {
+    if (session.locked) return;
+    btns.forEach(b => { b.disabled = true; if (b.dataset.id === w.id) b.classList.add('ok'); });
+    if (o !== w) e.currentTarget.classList.add('no');
+    answer(o === w);
+  } }, h('kbd', { 'aria-hidden': 'true' }, String(i + 1)), label(o)));
+  return h('div', null, h('p.ask', null, askText), h(`h1.prompt${promptCls}`, null, prompt), h('div.opts', null, btns));
+}
+const kinds = {
+  intro: ({ w }) => h('div', null, h('p.ask', null, isIdiom(w) ? 'Nuovo modo di dire' : 'Parola nuova'),
+    h('div.intro', null, h('h1.prompt', null, w.p), h('p.big', null, w.i), w.m && fold(w.m) !== fold(w.i) && h('p.more', null, `Malaspina: «${w.m}»`), w.x && h('p.more', null, h('b', null, w.x[0][0]), ' – ' + w.x[0][1])),
+    h('button.btn', { onclick: () => { if (session.locked) return; session.locked = true; session.ok++; step(); } }, 'Ho capito')),
+  toIt: ({ w }) => choice(w, 'Cosa vuol dire?', w.p, '.pr', o => o.i, ''),
+  toPr: ({ w }) => choice(w, 'Come si dice in parmigiano?', w.i, '.it', o => o.p, '.pr'),
+  type: ({ w }) => {
+    const inp = h('input.typed', { type: 'text', 'aria-label': 'La tua risposta', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' });
+    const add = c => { const [a, b] = [inp.selectionStart, inp.selectionEnd]; inp.setRangeText(c, a, b, 'end'); inp.focus(); };
+    return h('form', { onsubmit: e => {
+      e.preventDefault(); if (session.locked || !fold(inp.value)) return;
+      const ok = accepted(w), hit = ok.find(x => fold(x) === fold(inp.value)); inp.disabled = true;
+      answer(!!hit, hit && !ok.some(x => exact(x) === exact(inp.value)) ? 'Occhio agli accenti:' : hit && fold(hit) !== fold(w.p) ? 'Va bene anche così. Qui:' : '');
+    } }, h('p.ask', null, 'Scrivilo in parmigiano'), h('h1.prompt.it', null, w.i), inp,
+      h('div.keys', { 'aria-label': 'Lettere accentate' }, [...'àèéìòóôù\''].map(c => h('button', { type: 'button', onclick: () => add(c) }, c))),
+      h('div.row', null, h('button.btn', { type: 'submit' }, 'Verifica'), h('button.btn.ghost', { type: 'button', onclick: () => { inp.disabled = true; answer(false); } }, 'Non lo so')));
+  },
+  tiles: ({ w }) => {
+    const right = w.p.split(' '), have = new Set(right.map(fold));
+    const wrong = [...new Set(shuffle(idiomPool).flatMap(o => o.p.split(' ')))].filter(t => fold(t) && !have.has(fold(t))).slice(0, 3);
+    const picked = [], slot = h('div.slot.tiles', { 'aria-label': 'La tua frase', role: 'group' }), check = h('button.btn', { disabled: true, onclick: () => {
+      if (session.locked) return; bank.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      const got = picked.map(p => p.textContent).join(' '); check.disabled = true; answer(fold(got) === fold(w.p));
+    } }, 'Verifica');
+    const draw = () => { slot.replaceChildren(...picked.map((b, i) => h('button.tile', { 'aria-label': `Togli ${b.textContent}`, onclick: () => { if (session.locked) return; picked.splice(i, 1); b.disabled = false; draw(); } }, b.textContent))); check.disabled = !picked.length; };
+    const bank = h('div.tiles', { style: 'margin-bottom:26px' }, shuffle([...right, ...wrong]).map(t => { const b = h('button.tile', { onclick: () => { picked.push(b); b.disabled = true; draw(); } }, t); return b; }));
+    return h('div', null, h('p.ask', null, 'Componi il modo di dire'), h('h1.prompt.it', null, w.i), slot, bank, check);
+  },
+  match: ({ ws }) => {
+    let sel = null, left = ws.length;
+    const mk = (w, side) => { const b = h(`button.opt${side ? '' : '.pr'}`, { onclick: () => {
+      if (session.locked) return;
+      if (!sel || sel.side === side) { sel?.b.classList.remove('sel'); sel = sel?.b === b ? null : { b, w, side }; sel?.b.classList.add('sel'); return; }
+      const o = sel; sel = null; o.b.classList.remove('sel');
+      if (o.w === w) { [b, o.b].forEach(x => { x.disabled = true; x.classList.add('ok', 'gone'); }); if (!--left) answer(true); }
+      else { [b, o.b].forEach(x => { x.classList.add('no'); setTimeout(() => x.classList.remove('no'), 500); }); }
+    } }, side ? w.i : w.p); return b; };
+    return h('div', null, h('p.ask', null, 'Abbina le coppie'), h('div.pairs', null, h('div', null, shuffle(ws).map(w => mk(w, 0))), h('div', null, shuffle(ws).map(w => mk(w, 1)))));
+  },
+};
+document.addEventListener('keydown', e => {
+  if (!session?.cur || session.locked || dlg.open || e.ctrlKey || e.metaKey || e.altKey || !['toIt', 'toPr'].includes(session.cur.k)) return;
+  if (/^[1-4]$/.test(e.key)) app.querySelectorAll('.opts .opt')[e.key - 1]?.click();
+});
+window.addEventListener('hashchange', route);
+
+fetch('data.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(d => {
+  D = d; W = new Map(d.items.map(w => [w.id, w]));
+  const used = d.path.flatMap(s => s.units.flatMap(u => u.lessons.flat())).map(id => W.get(id));
+  wordPool = used.filter(w => !isIdiom(w)); idiomPool = used.filter(isIdiom);
+  route();
+}).catch(() => app.replaceChildren(h('h1', null, 'Vocabolario non disponibile'), h('p', null, 'Non riesco a scaricare i dati. Controlla la connessione e ricarica la pagina.'), h('button.btn', { onclick: () => location.reload() }, 'Ricarica')));

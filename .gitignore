@@ -1,0 +1,5 @@
+# The full dictionary belongs to its own project: fetch it with fetch_data.py
+data/
+.claude/
+.DS_Store
+__pycache__/
