@@ -219,12 +219,13 @@ for n in words:
     n["it"] = gloss.get(fold(n["pr"]), n["it"])
 
 NOT_IT = {"pass", "om", "rif", "voce cont", "e", "prep", "terminato ec", "da ammazzare", "cioè scimunito", "cioè pratico", "farsi farsi franco",
-          "ed anche rialto", "allura", "squar cione", "informato", "voce", "da lung da lunge", "impatto", "votate", "pro pro", "da crescere", "cautela", "facendone"}   # OCR debris
+          "ed anche rialto", "allura", "squar cione", "informato", "voce", "da lung da lunge", "impatto", "votate", "pro pro", "da crescere", "cautela", "facendone",
+          "immediatamente", "ciociara", "croce", "dit", "ap", "propr", "ra", "ferro", "arpal tatore", "metallo elettro", "al datto", "succedere per avvenire", "dar figura o descrivere", "confuso da confondere", "bolte", "ed anche grattato", "ed anche sbrigare", "ghirlanda", "dvoltares: opinione", "bacio", "fischiato", "leggermente bruciare", "ne troppo ne poco", "roccioso", "publicar: gridare", "S. In", "s. in"}   # OCR debris
 for n in words:
     e = n["e"]
     mine = [] if n["attested"] else [v for v in map(clean_eq, eqs[e["uid"]]) if v]
     have_it = {fold(x) for x in n["it"].split(",")}
-    n["other"] = [v for v in dict.fromkeys(mine) if fold(v) not in have_it and not (n in fresh and v in NOT_IT)][:4]
+    n["other"] = [v for v in dict.fromkeys(mine) if fold(v) not in have_it and not (n in fresh and {v, f"{n['pr']}: {v}"} & NOT_IT)][:4]
     n["d"], added = ("", []) if n["attested"] else note_of(e)
     exs = sorted(ph_by_parent[fold(n["pr"])], key=lambda p: (len(p["pr"].split()), len(p["it"])))
     n["ex"] = (added + [p for p in exs if sim(p["pr"], n["pr"]) < .95 and fold(p["pr"]) not in {fold(x["pr"]) for x in added}
