@@ -119,6 +119,7 @@ KEEP = set("cozzoni scuza savore deputare mobiliate ipocrito lurco cicla morfea 
 def unswap(t):
     """Undo a letter mix-up of the scan (u/n, c/e, l/t...) when that gives an ordinary word."""
     w = t.lower()
+    if w == "sotterranec": return "sotterranee"
     if len(w) < 5 or w in KEEP or known(w) or italian(w): return t
     opts = {w[:m.start()] + y + w[m.end():] for a, b in ("un", "ce", "lt", "li", "fs", "hb", "co", "ao", "ec", "vy", "rt", "it", ("rn", "m"), ("ni", "m"), ("in", "m"), ("ii", "n")) for x, y in ((a, b), (b, a)) for m in re.finditer(x, w)}
     best = max((x for x in opts if x[-1] in "aeioàèéìòù"), key=zipf, default=w)
@@ -127,6 +128,7 @@ def unswap(t):
 def split(a, b, dot):
     """Are a and b the two halves of one word? Only if the whole is ordinary and at least one half is not."""
     z = zipf(a + b)
+    if b in ("la", "lo", "le", "li") and re.search("[aei]r$", a) and len(a) > 3: return False      # "applicar la cosa"
     if z < 2.5 or b in KEEP or a in KEEP or b == "o" or not (a + b).isalpha() or dot and len(b) < 3 and b in ("es", "sim", "s"): return False
     if not known(a) or not known(b): return True
     weak = min((zipf(x) for x in (a, b) if x not in SHORT), default=9)
