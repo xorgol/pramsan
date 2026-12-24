@@ -19,7 +19,7 @@ This project exists thanks to **Mo Co' Dit** by **FuoriFuoco APS**, who digitise
 
 ## Capacchi's spellings
 
-Malaspina's spelling is from the 1850s. For 3,919 of the 4,523 words, including all the essential ones, the app and the deck also give the form found in Guglielmo Capacchi's *Dizionario italiano-parmigiano* (2 vols, Artegrafica Silva, Parma, 1992), for example *andar* → *andär* and *foèugh* → *fógh*. Where Capacchi gives a different word for the same meaning, it is listed separately, not as a spelling. The app accepts either one in typed answers.
+Malaspina's spelling is from the 1850s. For 4,089 of the 4,523 words, including all the essential ones, the app and the deck also give the form found in Guglielmo Capacchi's *Dizionario italiano-parmigiano* (2 vols, Artegrafica Silva, Parma, 1992), for example *andar* → *andär* and *foèugh* → *fógh*. Where Capacchi gives a different word for the same meaning, it is listed separately, not as a spelling. The app accepts either one in typed answers.
 
 The forms were read by eye from the [page scans published by the Parma city libraries](https://dialetto.comune.parma.it/), so some accents may be wrong: corrections are welcome in [capacchi.txt](capacchi.txt), which gives the volume and scan page of each word. Words without a Capacchi form are mostly participles, plurals, augmentatives (such as *fioròn*, a big flower) and names that have no entry of their own.
 
