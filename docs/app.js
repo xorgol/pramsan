@@ -166,7 +166,7 @@ function info() {
     h('h1', null, 'Da dove vengono queste parole'),
     h('p', null, 'Le parole, le espressioni e le definizioni vengono dal ', h('em', null, 'Vocabolario parmigiano-italiano'), ' di Carlo Malaspina, stampato a Parma in quattro volumi tra il 1856 e il 1859.'),
     h('p', null, 'Il database digitale è opera di ', h('strong', null, 'FuoriFuoco APS'), ', con il progetto ', a('https://mocodit.fuorifuocoaps.org/', 'Mo Co’ Dit'), ', realizzato con il sostegno del Comune di Parma e della Regione Emilia-Romagna. Per consultare il vocabolario completo, con quasi 55.000 voci, usa la loro app (', a('https://github.com/FuoriFuoco-APS/Mo-Co-Dit', 'codice su GitHub'), ').'),
-    h('p', null, 'Per 4.557 parole su 5.023 trovi anche la grafia novecentesca del ', h('em', null, 'Dizionario italiano-parmigiano'), ' di Guglielmo Capacchi (Artegrafica Silva, Parma 1992), letta dalle scansioni pubblicate dalle ', a('https://dialetto.comune.parma.it/', 'Biblioteche del Comune di Parma'), '. Nelle risposte scritte valgono tutte e due le grafie. Quando Capacchi usa proprio un’altra parola, è indicato. Le forme di Capacchi sono usate con il permesso, per questo progetto senza scopo di lucro.'),
+    h('p', null, 'Per 5.298 parole su 5.934 trovi anche la grafia novecentesca del ', h('em', null, 'Dizionario italiano-parmigiano'), ' di Guglielmo Capacchi (Artegrafica Silva, Parma 1992), letta dalle scansioni pubblicate dalle ', a('https://dialetto.comune.parma.it/', 'Biblioteche del Comune di Parma'), '. Nelle risposte scritte valgono tutte e due le grafie. Quando Capacchi usa proprio un’altra parola, è indicato. Le forme di Capacchi sono usate con il permesso, per questo progetto senza scopo di lucro.'),
     h('p', null, 'Pramsan è un progetto indipendente: non è un prodotto di FuoriFuoco APS né dell’editore del dizionario di Capacchi.'),
     h('h2', null, 'Come si legge'),
     h('ul', null, h('li', null, h('b', null, 'oeu'), ' si pronuncia come ', h('em', null, 'eu'), ' in francese: ', h('b.pr', null, 'foèugh'), ', fuoco.'),
@@ -184,7 +184,7 @@ function info() {
         h('li', null, h('b', null, 'iPhone e iPad'), ': in Safari tocca Condividi, poi «Aggiungi alla schermata Home». L’app installata parte da zero, senza i progressi già fatti in Safari: meglio installarla prima di cominciare.'),
         h('li', null, h('b', null, 'Android e computer'), ': se non vedi il pulsante, cerca «Installa» o «Aggiungi a schermata Home» nel menu del browser.'))]),
     h('h2', null, 'Anche in Anki'),
-    h('p', null, 'Le stesse parole sono disponibili come mazzo di 11.546 carte: ', a(REPO + '/raw/main/parmigiano.apkg', 'scarica il mazzo Anki'), '. Il codice di questa app è ', a(REPO, 'su GitHub'), '.'),
+    h('p', null, 'Le stesse parole sono disponibili come mazzo di 13.368 carte: ', a(REPO + '/raw/main/parmigiano.apkg', 'scarica il mazzo Anki'), '. Il codice di questa app è ', a(REPO, 'su GitHub'), '.'),
     h('h2', null, 'I tuoi progressi'),
     h('p', null, 'Restano solo su questo dispositivo: niente account, niente tracciamento.'),
     h('button.btn.ghost', { onclick: () => ask('Cancellare i progressi?', 'Lezioni, punti e ripassi verranno azzerati. Non si può annullare.', ['Cancella tutto', () => { S = fresh(); save(); location.hash = '#impara'; }], ['Annulla', null, true]) }, 'Cancella i progressi'))];
