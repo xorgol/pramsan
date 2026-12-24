@@ -12,6 +12,7 @@
 body{margin:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
+button,summary,nav a,.fb{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 a{color:var(--violet)}
 :focus-visible{outline:3px solid var(--yellow-deep);outline-offset:3px}
 main:focus{outline:none}
@@ -24,7 +25,7 @@ main{max-width:680px;margin:0 auto;padding:20px 16px calc(90px + env(safe-area-i
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font:700 1.45rem var(--display)}
 nav{display:flex;gap:2px}
 nav a{padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--soft);font-weight:600}
-nav a:hover{background:var(--tint)}
+@media (hover:hover){nav a:hover{background:var(--tint)}}
 nav a[aria-current]{color:var(--violet);background:var(--tint)}
 #stats{margin-left:auto;display:flex;gap:16px;font-variant-numeric:tabular-nums;font-weight:600;font-size:.95rem;white-space:nowrap}
 #stats span{color:var(--soft);font-weight:400}
@@ -56,7 +57,7 @@ details.unit[open]{margin-bottom:34px}details.unit:not([open])>summary{backgroun
 .session{padding-bottom:calc(230px + env(safe-area-inset-bottom))}
 .bar{display:flex;align-items:center;gap:14px;margin-bottom:30px}
 .bar .x{border:0;background:none;font-size:1.7rem;line-height:1;width:44px;height:44px;border-radius:12px;color:var(--soft)}
-.bar .x:hover{background:var(--tint)}
+@media (hover:hover){.bar .x:hover{background:var(--tint)}}
 .track{flex:1;height:14px;border-radius:9px;background:var(--tint);overflow:hidden}
 .track i{display:block;height:100%;background:var(--yellow);border-radius:9px;transition:width .3s}
 .ask{color:var(--soft);font-weight:600;margin:0 0 8px}
@@ -68,7 +69,7 @@ details.unit[open]{margin-bottom:34px}details.unit:not([open])>summary{backgroun
 .gap.ok{color:var(--ok);border-color:var(--ok)}.gap.no{color:var(--no);border-color:var(--no)}
 .opts{display:grid;gap:12px}
 .opt{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:13px 16px;min-height:56px;width:100%}
-.opt:hover:not(:disabled){border-color:var(--violet)}
+@media (hover:hover){.opt:hover:not(:disabled){border-color:var(--violet)}}
 .opt:disabled{cursor:default}
 .opt kbd{font:600 .8rem system-ui;color:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .opt.pr{font-size:1.25rem}
@@ -99,7 +100,8 @@ details.unit[open]{margin-bottom:34px}details.unit:not([open])>summary{backgroun
 .fb.ok h2{color:var(--ok)}.fb.no h2{color:var(--no)}
 .fb p{margin:4px 0 0}
 .fb .more{color:var(--ink);font-size:.92rem}
-.fb .btn{flex:none}
+.fb .btn{flex:none;position:relative}
+.fb .btn::after{content:"";position:absolute;inset:-14px -16px -18px}   /* wider than it looks: near misses count, also while it moves down */
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 .end{text-align:center;padding-top:6vh}
 .end img{width:120px;height:120px}
@@ -124,7 +126,10 @@ dialog h2{margin:0 0 8px}
   nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;z-index:6}
   nav a{padding:10px 9px;font-size:.92rem}
   .in-session nav{display:none}
-  .fb>div{flex-direction:column;align-items:stretch;gap:12px}
+  .fb{overflow:hidden;display:flex}
+  .fb>div{flex:1;min-width:0;min-height:0;flex-direction:column;align-items:stretch;gap:14px}
+  .fb>div>div{min-height:0;overflow:auto;touch-action:pan-y}   /* long notes scroll, the button stays put */
+  .fb .btn::after{bottom:calc(-18px - env(safe-area-inset-bottom))}
 }
 @media (max-width:374px){.seg{gap:2px;padding:4px}.seg button{padding:9px 3px;font-size:.82rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
