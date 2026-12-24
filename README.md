@@ -4,7 +4,7 @@
 
 Two ways to learn *parmigiano*, the dialect of Parma, Italy, based on Carlo Malaspina's *Vocabolario parmigiano-italiano* (Parma, 1856–59):
 
-- **Web app** with short, Duolingo-style lessons: 555 lessons with multiple choice, matching, typing, idioms to assemble and sentences to complete, plus spaced review and a searchable dictionary of over 5,600 entries. Progress stays in your browser: no account, no tracking. It can be installed as an app (PWA) and then works offline.
+- **Web app** with short, Duolingo-style lessons: 618 lessons with multiple choice, matching, typing, idioms to assemble and sentences to complete, plus spaced review and a searchable dictionary of over 6,100 entries, each linked to the original page scan. Progress stays in your browser: no account, no tracking. It can be installed as an app (PWA) and then works offline.
 - **Anki deck** with 6,023 notes and 10,546 cards, from essential words to idioms. The same content is in [parmigiano.csv](parmigiano.csv).
 
 Both teach the dialect through Italian, so you need some Italian to use them.

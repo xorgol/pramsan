@@ -125,6 +125,23 @@ const details = w => [
   w.d && h('p', null, w.d),
   ...(w.x || []).map(([p, i]) => h('p', null, h('b.pr', null, p), ' – ' + i)),
 ];
+// Page scans: Malaspina on the Internet Archive (matched page by page), Capacchi on the Parma libraries' site.
+const SCANS = {
+  Malaspina: (v, p) => {
+    const [copy, shift] = v === 1 ? ['11', p < 38 ? 16 : 18] : v === 2 ? ['07', 9] : v === 4 ? ['12', 6]
+      : p === 76 || p === 77 ? ['09', 6] : ['05', p < 76 ? 9 : 7]; // copy 05 lacks pages 76 and 77
+    return `https://archive.org/details/vocabolarioparm${copy}malagoog/page/n${p + shift}/mode/1up`;
+  },
+  Capacchi: (v, p) => `https://flippingbooks.comune.parma.it/Libri/Capacchi_Dizionario%20vol.%20${v}/files/assets/common/page-substrates/page${String(p).padStart(4, '0')}.jpg`,
+};
+function source(s) {
+  let book;
+  return s.split(/(Malaspina|Capacchi|vol\. \d, scansione p\. \d+)/).map(t => {
+    if (SCANS[t]) book = t;
+    const m = book && t.match(/^vol\. (\d), scansione p\. (\d+)$/);
+    return m ? h('a', { href: SCANS[book](+m[1], +m[2]), target: '_blank', rel: 'noopener', 'aria-label': `${book}, ${t} (si apre in una nuova scheda)` }, t) : t;
+  });
+}
 function vocabolario() {
   const list = h('div'), count = h('p.note', { role: 'status' });
   const show = q => {
@@ -137,7 +154,7 @@ function vocabolario() {
     count.textContent = !r.length ? 'Nessun risultato. Prova con una parola italiana o senza accenti.' : r.length > 60 ? `${r.length.toLocaleString('it')} voci, ecco le prime 60` : plural(r.length, 'voce', 'voci');
     list.replaceChildren(...r.slice(0, 60).map(w => h('details.word', null,
       h('summary', null, h('span.pr', null, w.p), h('span', null, w.i), w.c && h('span.c', null, w.c)),
-      h('div.body', null, details(w), h('p.src', null, w.s)))));
+      h('div.body', null, details(w), h('p.src', null, source(w.s))))));
   };
   show('');
   return [h('h1', null, 'Vocabolario'), h('input.search', { type: 'search', placeholder: 'Cerca in parmigiano o in italiano', 'aria-label': 'Cerca una parola', autocapitalize: 'off', spellcheck: 'false', oninput: e => show(e.target.value) }), count, list];
@@ -157,7 +174,7 @@ function info() {
       h('li', null, 'L’apostrofo in mezzo alla parola separa due suoni: ', h('b.pr', null, 'farén\'na'), ', farina.'),
       h('li', null, 'Capacchi scrive spesso ', h('b', null, 'ä'), ' dove Malaspina ha ', h('b', null, 'a'), ' (', h('b.pr', null, 'andar'), ', ', h('b.pr', null, 'andär'), '), e ', h('b', null, 'ó'), ' al posto di ', h('b', null, 'oeu'), ' (', h('b.pr', null, 'foèugh'), ', ', h('b.pr', null, 'fógh'), ').')),
     h('h2', null, 'Cosa tenere presente'),
-    h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione.'),
+    h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione: toccali per vedere la pagina originale, su Internet Archive per Malaspina e sul sito delle Biblioteche di Parma per Capacchi.'),
     h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto. Anche le frasi da completare vengono dal suo vocabolario, scelte a mano e tradotte per questa app.'),
     ...(installed() ? [] : [
       h('h2', null, 'Installa l’app'),
@@ -167,7 +184,7 @@ function info() {
         h('li', null, h('b', null, 'iPhone e iPad'), ': in Safari tocca Condividi, poi «Aggiungi alla schermata Home». L’app installata parte da zero, senza i progressi già fatti in Safari: meglio installarla prima di cominciare.'),
         h('li', null, h('b', null, 'Android e computer'), ': se non vedi il pulsante, cerca «Installa» o «Aggiungi a schermata Home» nel menu del browser.'))]),
     h('h2', null, 'Anche in Anki'),
-    h('p', null, 'Le stesse parole sono disponibili come mazzo di 8.530 carte: ', a(REPO + '/raw/main/parmigiano.apkg', 'scarica il mazzo Anki'), '. Il codice di questa app è ', a(REPO, 'su GitHub'), '.'),
+    h('p', null, 'Le stesse parole sono disponibili come mazzo di 10.546 carte: ', a(REPO + '/raw/main/parmigiano.apkg', 'scarica il mazzo Anki'), '. Il codice di questa app è ', a(REPO, 'su GitHub'), '.'),
     h('h2', null, 'I tuoi progressi'),
     h('p', null, 'Restano solo su questo dispositivo: niente account, niente tracciamento.'),
     h('button.btn.ghost', { onclick: () => ask('Cancellare i progressi?', 'Lezioni, punti e ripassi verranno azzerati. Non si può annullare.', ['Cancella tutto', () => { S = fresh(); save(); location.hash = '#impara'; }], ['Annulla', null, true]) }, 'Cancella i progressi'))];
