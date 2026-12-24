@@ -194,7 +194,11 @@ for z, v, e, s in best:
 t1 = [n for n in notes if n["tier"] == 1]
 rest = sorted((n for n in notes if n["tier"] == 2), key=lambda n: -n["z"])
 for i, n in enumerate(rest): n["tier"] = 2 if i < 1000 else 3
-words = t1 + rest
+fresh, taken = len(notes), set(used)            # words added later: always after the others, so nothing already published moves
+curated("nuove_parole.txt", 3)
+fresh = notes[fresh:]
+assert not {fold(n["pr"]) for n in fresh} & taken and len({fold(n["pr"]) for n in fresh}) == sum(" @" in x for x in (ROOT / "nuove_parole.txt").read_text().splitlines()[1:])
+words = t1 + rest + fresh
 order = {fold(n["pr"]): i for i, n in enumerate(words)}
 
 # ---------- themes and corrections for the less common words, see altre_lezioni.txt ----------
@@ -208,19 +212,23 @@ for line in (ROOT / "altre_lezioni.txt").read_text().splitlines():
         if theme == "Fuori dalle lezioni": left_out |= set(ids)
         else: more[theme] = ids
 listed = [x for v in more.values() for x in v] + sorted(left_out)
+for n in fresh: more.setdefault(n["theme"], []).append(fold(n["pr"])); listed.append(fold(n["pr"]))
 assert len(listed) == len(set(listed)) and set(listed) | set(gloss) <= {fold(n["pr"]) for n in words if n["tier"] == 3}
 for n in words:
     n["key"] = n["it"]                          # the card's identity in Anki: corrections must not change it
     n["it"] = gloss.get(fold(n["pr"]), n["it"])
 
+NOT_IT = {"pass", "om", "rif", "voce cont", "e", "prep", "terminato ec", "da ammazzare", "cioè scimunito", "cioè pratico", "farsi farsi franco",
+          "ed anche rialto", "allura", "squar cione", "informato", "voce", "da lung da lunge", "impatto", "votate", "pro pro", "da crescere", "cautela", "facendone"}   # OCR debris
 for n in words:
     e = n["e"]
     mine = [] if n["attested"] else [v for v in map(clean_eq, eqs[e["uid"]]) if v]
     have_it = {fold(x) for x in n["it"].split(",")}
-    n["other"] = [v for v in dict.fromkeys(mine) if fold(v) not in have_it][:4]
+    n["other"] = [v for v in dict.fromkeys(mine) if fold(v) not in have_it and not (n in fresh and v in NOT_IT)][:4]
     n["d"], added = ("", []) if n["attested"] else note_of(e)
     exs = sorted(ph_by_parent[fold(n["pr"])], key=lambda p: (len(p["pr"].split()), len(p["it"])))
-    n["ex"] = (added + [p for p in exs if sim(p["pr"], n["pr"]) < .95 and fold(p["pr"]) not in {fold(x["pr"]) for x in added}])[:3]
+    n["ex"] = (added + [p for p in exs if sim(p["pr"], n["pr"]) < .95 and fold(p["pr"]) not in {fold(x["pr"]) for x in added}
+                       and not (n in fresh and re.search(r"\b(cul|merda)\b", p["pr"]))])[:3]
 assert fixes_used == set(FIXES), ("not used:", set(FIXES) - fixes_used)
 
 ph_sel = sorted((p for p in phrases if p["parent"] in order),
@@ -351,11 +359,15 @@ def kind(w):
     return "Aggettivi" if w.get("c") in ("agg.", "part.") else "Parole varie"
 others = [dict(name=f"{k} {i + 1}", lessons=chunks(u, 8)) for k in ("Verbi", "Aggettivi", "Parole varie")
           for i, u in enumerate(chunks([w["id"] for w in rest if kind(w) == k], 80))]
+themed = [dict(name=t, lessons=chunks(ids, 8)) for t, ids in more.items()] + others
+base = [re.sub(r" \d+$", "", u["name"]) for u in themed]      # "In casa 2" goes right after "In casa"
+rank = {b: (b in ("Verbi", "Aggettivi", "Parole varie"), base.index(b)) for b in base}
+themed.sort(key=lambda u: (rank[re.sub(r" \d+$", "", u["name"])], int((re.search(r"\d+$", u["name"]) or [1])[0])))
 path = [dict(name="Essenziali", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in themes.items()]),
         dict(name="Parole comuni", units=[dict(name=f"Parole comuni {i + 1}", lessons=chunks(u, 8)) for i, u in enumerate(chunks(common, 40))]),
         dict(name="Espressioni", units=[dict(name=t, lessons=chunks(ids, 5)) for t, ids in idioms.items()]),
         dict(name="Frasi", units=[dict(name=t, lessons=chunks(ids, 6)) for t, ids in sentences.items()]),
-        dict(name="Altre parole", free=1, units=[dict(name=t, lessons=chunks(ids, 8)) for t, ids in more.items()] + others)]
+        dict(name="Altre parole", free=1, units=themed)]
 (ROOT / "docs").mkdir(exist_ok=True)
 (ROOT / "docs/data.json").write_text(json.dumps(dict(items=items, path=path), ensure_ascii=False, separators=(",", ":")))
 print("web app:", len(items), "entries,", [(s["name"], len(s["units"]), sum(len(u["lessons"]) for u in s["units"])) for s in path])
