@@ -4,7 +4,7 @@
     uv run --with genanki --with wordfreq build_deck.py
 
 Words are ordered by how common their Italian equivalent is today (wordfreq).
-Slang (Furbesco), trade jargon, cross-reference stubs and OCR noise are left out.
+Slang (Furbesco) and trade jargon only go in the app's dictionary; cross-reference stubs and OCR noise are left out.
 """
 import collections, csv, difflib, html, json, re, sqlite3, unicodedata
 from pathlib import Path
@@ -101,6 +101,53 @@ tokfreq = collections.Counter(t for e in entries for t in toks(e["lemma"]))
 containing = collections.defaultdict(list)
 for e in general:
     for t in set(toks(e["lemma"])): containing[t].append(e)
+
+# ---------- repairs to words damaged by the scan ----------
+ODD = str.maketrans({"İ": "Ì", "Ị": "Ì", "Ī": "Ì", "Ū": "Ù", "Ů": "Ù", "Ŭ": "Ù", "Ě": "È", "Ẻ": "È", "Ẽ": "È", "Ē": "È", "Ĕ": "È", "Ă": "À", "Ą": "À", "Ā": "À", "Ŏ": "Ò", "Ō": "Ò", "’": "'"})
+JOIN = re.compile(r"\b([Dd]el|[AaDdNn]?al|[Nn]el|[Cc]ol|[Ss]ul) (l[aoe]\b(?! [a-z]+(?:are|ere|ire)\b)|l')")      # "del la" is a line break left by the scan
+seen_in = collections.Counter()                  # in how many entries each Italian word occurs
+for e in entries:
+    seen_in.update({norm(t) for t in re.findall(r"[^\W\d_]{2,}", " ".join(eqs[e["uid"]]) + " " + (e["definition"] or ""))})
+tri = collections.Counter(x[i:i + 3] for w in seen_in if seen_in[w] >= 3 and zipf(w) >= 1.5 for x in ["^" + w + "$"] for i in range(len(x) - 2))
+def italian(t):
+    """A rare word (sgozzino, rimbattere) made only of letter groups usual in Italian, unlike most scan errors."""
+    x = "^" + norm(t) + "$"
+    return len(t) >= 5 and x[-2] in "aeio" and all(tri[x[i:i + 3]] >= 8 for i in range(len(x) - 2))
+def known(t): return zipf(t) > 0 or zipf(t.replace("j", "i")) > 0 or seen_in[norm(t)] >= 3
+SHORT = set("a ad ai al c che chi ci co col con d da dai dal de dei del di do dì due e ed è fa far fra fu gli ha ho i il in io l la le lo m ma mi mio n ne nè nei nel no non o od oh per più più po pel pe pei poi pro qua que qui re sa se sè si sì so sta su sui sul sua suo suoi t te ti tra tre tu un una uno v va vi via zia zio ora oro olo api ape aja aia arco uva uve olio osso bue".split())
+KEEP = set("cozzoni scuza savore deputare mobiliate ipocrito lurco cicla morfea camamilla palmita circea bibbio surto ranno riquadra stoffo vanilia perlo".split())   # not scan errors, or not these ones
+def unswap(t):
+    """Undo a letter mix-up of the scan (u/n, c/e, l/t...) when that gives an ordinary word."""
+    w = t.lower()
+    if len(w) < 5 or w in KEEP or known(w) or italian(w): return t
+    opts = {w[:m.start()] + y + w[m.end():] for a, b in ("un", "ce", "lt", "li", "fs", "hb", "co", "ao", "ec", "vy", "rt", "it", ("rn", "m"), ("ni", "m"), ("in", "m"), ("ii", "n")) for x, y in ((a, b), (b, a)) for m in re.finditer(x, w)}
+    best = max((x for x in opts if x[-1] in "aeioàèéìòù"), key=zipf, default=w)
+    if zipf(best) < 2.6: return t
+    return best if t.islower() else best.capitalize()
+def split(a, b, dot):
+    """Are a and b the two halves of one word? Only if the whole is ordinary and at least one half is not."""
+    z = zipf(a + b)
+    if z < 2.5 or b in KEEP or a in KEEP or b == "o" or not (a + b).isalpha() or dot and len(b) < 3 and b in ("es", "sim", "s"): return False
+    if not known(a) or not known(b): return True
+    weak = min((zipf(x) for x in (a, b) if x not in SHORT), default=9)
+    return weak < z - 1.5 and (len(a) > 2 or a not in SHORT or zipf(b) < 2.5) and (len(b) > 2 or b not in SHORT or zipf(a) < 3)
+def mend(s):
+    """Rejoin the words that the scan split at the end of a line."""
+    s = re.sub(r"[^\W\d_]+", lambda m: unswap(m[0]), s)
+    s = JOIN.sub(lambda m: m[1] + m[2], re.sub(r"\s+", " ", s))
+    out = []
+    for t in s.split(" "):
+        if out:
+            a, b = re.fullmatch(r"\W*(\w+)", out[-1]), re.match(r"(\w+)(?!['.]\w)", t)
+            if a and b and b[1].islower() and split(a[1].lower(), b[1], re.fullmatch(r"\w+\.", t)):
+                out[-1] += t; continue
+        out.append(t)
+    return " ".join(out)
+# corrections by hand: trade terms, slang and phrases
+hand, heads, in_lessons = {}, {}, set()
+if (ROOT / "mestieri.txt").exists():
+    for line in (ROOT / "mestieri.txt").read_text().splitlines():
+        if line.strip() and not line.startswith("#"): k, v = line.split(" =", 1); k, _, w = k.partition(" > "); in_lessons |= {k.split()[0]} if k.endswith(" lesson") else set(); hand[k.split()[0]] = v.strip(); heads[k.split()[0]] = w.strip()
 
 # ---------- phrases ----------
 END_BAD = {"di","a","da","in","con","su","per","il","lo","la","i","gli","le","un","una","o","e","che","del","della","al","alla","non","si","ad","ed","od","fig","estens","simil","sim","ecc","detto","cioè","anche"}
@@ -243,6 +290,11 @@ for p in ph_sel:
     seen.add(fold(p["pr"])); per[p["parent"]] += 1; out.append(p)
 phrases_out = out[:MAX_PHRASES]
 
+for p in phrases:
+    if p["e"]["uid"] in in_lessons: p["it"] = "; ".join(x.strip() for x in hand[p["e"]["uid"]].split(";"))
+    p["it"], p["d"] = mend(p["it"]), mend(p["d"])
+for n in words: n["d"] = mend(n["d"])
+
 # ---------- Capacchi's modern spellings ----------
 def cap_forms(s):
     """'†a, *b' -> ['a (antiquato)', 'b (raro)']"""
@@ -378,3 +430,77 @@ print("words per deck:", dict(collections.Counter(n["tier"] for n in words)), "p
 print("present in the dictionary, but this meaning is not spelled out there:", unglossed)
 print("identical to Italian, skipped:", identical)
 print("dropped, not in dictionary:", dropped)
+
+# ---------- trade terms, slang and set phrases: only in the app's dictionary (docs/mestieri.json) ----------
+# Fixes and exclusions by hand are in mestieri.txt.
+def modern_it(v): return re.sub(r"ii\b", "i", re.sub(r"j", "i", re.sub(r"J", "I", v)))
+PROPER = set("Dio Madonna Maria Giove Venere Marte Cristo Pasqua Natale Spagna Francia Germania Olanda Inghilterra Venezia Genova Napoli Firenze Milano Parma Roma Bologna Turchia India Giovanni Giuseppe Antonio Pietro Paolo Giuda Giudea Salomone Adamo Ercole Levante Lombardia Fiandra Prussia Persia Siena Lucca Po America Egitto".split())
+def gloss_of(v):
+    """An Italian equivalent fit to be shown, or None."""
+    v = re.sub(r"\(.*?\)|^(E|O|Ed|Od|Per|Cioè) (?!lo più)", "", v).replace("’", "'").strip(" .,;:-")
+    v = mend(v[:1].upper() + v[1:]) if v[:2] != v[:2].lower() or " " in v else v
+    if not re.fullmatch(r"[A-ZÀ-Ý]['a-zà-ÿ][A-Za-zà-ÿ']*(,? [A-Za-zà-ÿ']+){0,7}", v): return None
+    ws = [w for w in re.split(r"[ ',]+", v.lower()) if w]
+    if len(v) < 3 or set(ws) & (ABBR - {"en", "all", "di", "at", "com", "es", "ri", "sin"}) or ws[-1] in END_BAD or not all(known(w) or italian(w) for w in ws) or ws[0] in ("voce", "vedi", "ed", "vale", "dicesi", "lo", "che", "di", "de", "dei", "ecc", "sim") or ws[-1] in ("impropr", "libr", "propr", "volg", "tosc", "fior"): return None
+    if any(len(w) < 4 and w not in SHORT and zipf(w) < 3.3 or len(w) < 3 and w not in SHORT for w in ws): return None
+    if any(zipf(w) < 1.3 and seen_in[norm(w)] < 3 and not italian(w) for w in ws): return None
+    return re.sub(r"\w+", lambda m: m[0] if m[0] in PROPER else m[0].lower(), modern_it(v))
+LABEL = re.compile(r"^(?:(?:s\. ?[mf]\.|add\.|att\.|[a-z]{1,3}\.?) )?\W{0,3}(T\. ?(?:d['’]|de['’]|di|degli|dei|della)? ?[A-Z][a-z]+\.?)\s*")
+raw_label = {}
+for e in entries:
+    if e["ambito"] and e["ambito_raw"]: raw_label.setdefault(re.sub(r"[^a-z]", "", e["ambito_raw"].lower()), e["ambito"])
+AMBITI = {"Furbesco": "gergo", "Giuoco": "gioco", "del Giuoco del Bigliardo": "biliardo", "Bigliardo": "biliardo", "Giuoco fanciullesco": "gioco", "Orivolaj": "orologiai", "Oriuolaj": "orologiai",
+          "Ittiologia": "pesci", "Ornitologia": "uccelli", "Entomologia": "insetti", "Micologia": "funghi", "Conchiologia": "conchiglie", "Erpetologia": "rettili", "Botanica": "piante", "Zoologia": "animali", "Storia naturale": "animali",
+          "Legnajuoli": "falegnami", "Cavallerizzl": "equitazione", "Sartori": "sarti", "Tapezzieri": "tappezzieri", "Fornej": "fornaciai", "Beccaj": "macellai", "Scarpellini": "scalpellini", "Tipografi": "stampatori", "Bachicultori": "bachicoltori", "Bigattieri": "bachicoltori",
+          "Navicellaj": "navigazione", "Navichieri": "navigazione", "Barcajuoli": "navigazione", "Squerajuoli": "costruttori di barche", "Militare": "militari", "Legali": "legge", "Ecclesiastico": "chiesa", "Fabbri Ferraj": "fabbri", "Ferriera": "ferriere", "Cartiera": "cartai", "Forense": "legge",
+          "Contadinesco": "contadini", "Calzettaje": "calzettai", "Crestaje": "modiste", "Cuochi": "cucina", "Ballerini": "ballo", "Danzatori": "ballo", "Grammatici": "grammatica", "Orticultori": "orticoltori", "Ostetricia": "medicina", "Ostetrici": "medicina", "Anatomia": "medicina", "Chirurgia": "medicina",
+          "Maniscalchi": "veterinaria", "Uffizio": "uffici", "Belle Arti": "belle arti", "Arti e Mestieri": "mestieri", "Fornaj": "panettieri", "Panattieri": "panettieri", "Falegnami": "falegnami", "Cancelleria": "uffici", "Gettatori (di caratteri)": "fonditori di caratteri", "Giuoco del Bigliardo": "biliardo", "Formaj": "caciai"}
+def trade(a): return AMBITI.get(a) or modern_it(a).lower()
+shown = {n["e"]["uid"] for n in words} | {p["e"]["uid"] for p in phrases_out} | {w["id"] for w in items}
+known_pairs = {(fold(w["p"]), fold(x)) for w in items for x in [*w["i"].split(","), *w.get("a", [])]}
+FRASE = re.compile(r"\b(us(at|as)\w*|voce|V\.|nome)\b.{0,60}\b(fras[ei]|mod[io]|dettat[oi])\b", re.I)
+by_parent = collections.defaultdict(list)
+for i, e in enumerate(entries): e["n"] = i
+for e in entries:
+    if e["parent_lemma"]: by_parent[(e["volume"], fold(e["parent_lemma"]))].append(e)
+pick, only = [], collections.Counter()           # (entry, label, definition)
+for e in entries:
+    d = e["definition"] or ""
+    if e["ambito"]: pick.append((e, trade(e["ambito"]), d)); continue
+    m = LABEL.match(d)
+    a = m and raw_label.get(re.sub(r"[^a-z]", "", m[1].lower()))
+    if a: pick.append((e, trade(a), "=" + d[m.end():])); continue
+    if e["type"] in ("lemma", "da_rivedere") and FRASE.search(" ".join(eqs[e["uid"]]) + " " + d):
+        pick += [(k, "frase", k["definition"] or "") for k in by_parent[(e["volume"], fold(e["lemma"]))] if not k["ambito"] and abs(int(k["uid"].split("-")[1]) - int(e["uid"].split("-")[1])) < 40]
+extra, lost, twice = [], [], set()
+for e, label, d in pick:
+    uid = e["uid"]
+    if uid in shown or uid in twice or hand.get(uid) == "-": continue
+    pr = heads.get(uid, "").upper() or re.sub(r"\s+", " ", re.sub(r"[.:;]", " ", e["lemma"].translate(ODD))).strip(" ,-")
+    if not re.fullmatch(r"[A-ZÀ-Ý' ,()-]{2,60}", pr) or len(fold(pr)) < 2 or re.search(r"(^| )(D'|DA|DEL|DLA|DI|E|EL|LA|IL|IN|O|CON|PER)$", pr): lost.append((uid, label, e["lemma"], "voce")); continue
+    pr = pr.lower()
+    g = [x for x in map(gloss_of, eqs[uid]) if x]
+    if d.startswith("="):                        # the label was still in the text: what follows it is the translation
+        d = d[1:]; head = re.match(r"[A-ZÀ-Ý][^.;:]{2,60}(?=[.;:]|$)", d)
+        g = [x for x in map(gloss_of, re.split(r", (?=[A-ZÀ-Ý])", head[0]) if head else []) if x] or g
+        if head and g: d = d[head.end():].strip(" .;:")
+    if hand.get(uid): g = [x.strip() for x in hand[uid].split(";")]
+    d = clean_def(mend(d))
+    if d and sum(not known(t.lower()) for t in re.findall(r"[^\W\d_]{3,}", d)) > .12 * len(d.split()): d = ""
+    g = list(dict.fromkeys(x for x in g if x))[:4]
+    if not g and d and d[0].isupper():           # no single-word translation: the beginning of the definition
+        m = re.match(r"[^.;:]{12,90}(?=[.;:]|$)", d)
+        if m: m = re.match(r"(.*?\w)(?:,? (?:e|o|od|ed))?(?:,? (?:dett|chiamat|nominat)[aoei])?(?:,? (?:da|di|de'|dai|dal))?(?: (?:L|Linn|Lin|Lamk|sim|simili))?$", m[0])
+        if m: m = re.match(r".*", m[1])
+        if m and len(m[0]) > 11 and m[0].count("(") == m[0].count(")") and all(len(t) > 2 or t.lower() in SHORT for t in re.findall(r"[^\W\d_]+", m[0])) and all(known(t.lower()) or italian(t.lower()) for t in re.findall(r"[^\W\d_]+", m[0])) and not re.match(r"(V|Vedi|Voce|Dicesi|Diconsi)\b", d):
+            g = [modern_it(m[0][0].lower() + m[0][1:]).replace("…", "").strip()]
+            d = d if len(d) > len(m[0]) + 2 else ""
+    if not g: lost.append((uid, label, e["lemma"], eqs[uid], d)); continue
+    if d and fold(d) in {fold(x) for x in g}: d = ""
+    key = (fold(pr), fold(g[0]))
+    if (key in known_pairs and label != "gergo") or key + (label,) in twice: continue
+    twice |= {uid, key + (label,)}
+    extra.append([uid, pr, ", ".join(g), label, f"{e['volume']}/{e['pdf_page'] or 0}", d])
+unknown = set(hand) - {e["uid"] for e, _, _ in pick} - {p["e"]["uid"] for p in phrases}; assert not unknown, unknown
+(ROOT / "docs/mestieri.json").write_text(json.dumps(extra, ensure_ascii=False, separators=(",", ":")))
+print("dictionary only:", len(extra), "entries,", len(lost), "unreadable;", collections.Counter(x[3] for x in extra).most_common(12))

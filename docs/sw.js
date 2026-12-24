@@ -3,7 +3,7 @@
 // (within GitHub Pages' 10-minute cache time).
 // Offline, or if the server takes too long, the saved copy is used.
 const CACHE = 'pramsan-v1';
-const FILES = ['./', 'app.js', 'style.css', 'data.json', 'favicon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const FILES = ['./', 'app.js', 'style.css', 'data.json', 'mestieri.json', 'favicon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const WAIT = 2500;
 const URLS = new Set(FILES.map(f => new URL(f, self.registration.scope).href));
 

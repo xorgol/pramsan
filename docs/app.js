@@ -142,22 +142,38 @@ function source(s) {
     return m ? h('a', { href: SCANS[book](+m[1], +m[2]), target: '_blank', rel: 'noopener', 'aria-label': `${book}, ${t} (si apre in una nuova scheda)` }, t) : t;
   });
 }
+// Trade terms, slang and set phrases: looked up here only, never in lessons, so they are fetched when needed.
+let terms, termsAsked, index;
+const LABELS = { gergo: 'Gergo furbesco, la parlata segreta di ladri e vagabondi', frase: 'Modo di dire' };
+const loadTerms = () => termsAsked ||= fetch('mestieri.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(l => {
+  terms = l.map(([id, p, i, b, ref, d]) => { const [v, n] = ref.split('/'); return { id, p, i, b, d, s: `Malaspina, vol. ${v}` + (n > 0 ? `, scansione p. ${n}` : '') }; });
+  index = null;
+}).catch(e => { termsAsked = null; throw e; });
+const searchIndex = () => index ||= [...D.items, ...(terms || [])].map(w => ({ w, p: fold(w.p), its: [...new Set([w.i, ...w.i.split(','), ...(w.a || []), ...capacchi(w)].map(fold))], b: w.b && fold(w.b) }));
 function vocabolario() {
-  const list = h('div'), count = h('p.note', { role: 'status' });
-  const show = q => {
-    const f = fold(q);
-    let r = D.items;
+  const list = h('div'), count = h('p.note', { role: 'status' }), hint = h('p.note');
+  const input = h('input.search', { type: 'search', placeholder: 'Cerca in parmigiano o in italiano', 'aria-label': 'Cerca una parola', autocapitalize: 'off', spellcheck: 'false', oninput: () => show() });
+  const show = () => {
+    const f = fold(input.value), all = searchIndex();
+    let r = all.map(x => x.w);
     if (f) {
-      const score = w => { const p = fold(w.p), its = [w.i, ...w.i.split(','), ...(w.a || []), ...capacchi(w)].map(fold); return p === f || its.includes(f) ? 0 : p.startsWith(f) || its.some(x => x.startsWith(f)) ? 1 : p.includes(f) || its.some(x => x.includes(f)) ? 2 : 9; };
-      r = r.map((w, i) => [score(w), i, w]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+      const score = x => x.p === f || x.its.includes(f) ? 0 : x.b === f ? 1 : x.p.startsWith(f) || x.its.some(y => y.startsWith(f)) ? 2 : x.p.includes(f) || x.its.some(y => y.includes(f)) ? 3 : 9;
+      r = all.map((x, i) => [score(x), i, x.w]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
     }
     count.textContent = !r.length ? 'Nessun risultato. Prova con una parola italiana o senza accenti.' : r.length > 60 ? `${r.length.toLocaleString('it')} voci, ecco le prime 60` : plural(r.length, 'voce', 'voci');
     list.replaceChildren(...r.slice(0, 60).map(w => h('details.word', null,
-      h('summary', null, h('span.pr', null, w.p), h('span', null, w.i), w.c && h('span.c', null, w.c)),
-      h('div.body', null, details(w), h('p.src', null, source(w.s))))));
+      h('summary', null, h('span.pr', null, w.p), h('span', null, w.i), (w.c || w.b) && h('span.c', null, w.c || w.b)),
+      h('div.body', null, w.b && h('p', null, LABELS[w.b] || `Termine di mestiere o di settore: ${w.b}`), details(w), h('p.src', null, source(w.s))))));
   };
-  show('');
-  return [h('h1', null, 'Vocabolario'), h('input.search', { type: 'search', placeholder: 'Cerca in parmigiano o in italiano', 'aria-label': 'Cerca una parola', autocapitalize: 'off', spellcheck: 'false', oninput: e => show(e.target.value) }), count, list];
+  const ready = () => { hint.textContent = 'Ci sono anche i termini dei mestieri, le piante, gli animali e il gergo: prova a cercare «gergo», «cappellai» o «piante».'; };
+  show();
+  if (terms) ready();
+  else {
+    hint.textContent = 'Carico anche i termini dei mestieri e il gergo…';
+    // keep what is already open on screen: only refresh the list if a search is under way or nothing is open
+    loadTerms().then(() => { ready(); if (input.value || !list.querySelector('[open]')) show(); }, () => { hint.textContent = 'Non riesco a caricare i termini dei mestieri e il gergo: qui sotto cerchi solo tra le altre voci.'; });
+  }
+  return [h('h1', null, 'Vocabolario'), input, hint, count, list];
 }
 
 function info() {
@@ -175,6 +191,7 @@ function info() {
       h('li', null, 'Capacchi scrive spesso ', h('b', null, 'ä'), ' dove Malaspina ha ', h('b', null, 'a'), ' (', h('b.pr', null, 'andar'), ', ', h('b.pr', null, 'andär'), '), e ', h('b', null, 'ó'), ' al posto di ', h('b', null, 'oeu'), ' (', h('b.pr', null, 'foèugh'), ', ', h('b.pr', null, 'fógh'), ').')),
     h('h2', null, 'Cosa tenere presente'),
     h('p', null, 'È il parmigiano dell’Ottocento: parole, grafia e definizioni riflettono la loro epoca, e oggi qualcosa si dice diversamente. Il testo è stato acquisito da una scansione, quindi può contenere errori. Nel vocabolario ogni voce indica volume e pagina della scansione: toccali per vedere la pagina originale, su Internet Archive per Malaspina e sul sito delle Biblioteche di Parma per Capacchi.'),
+    h('p', null, 'I termini dei mestieri, le piante, gli animali, il gergo furbesco e altri modi di dire, circa 10.500 voci, si trovano solo nel vocabolario e non nelle lezioni. Sono stati scelti in modo automatico, quindi qualche errore di lettura è più probabile: in caso di dubbio guarda la pagina originale.'),
     h('p', null, 'Per i modi di dire delle lezioni la traduzione in italiano corrente è stata aggiunta per questa app; quella di Malaspina resta visibile accanto. Anche le frasi da completare vengono dal suo vocabolario, scelte a mano e tradotte per questa app.'),
     ...(installed() ? [] : [
       h('h2', null, 'Installa l’app'),

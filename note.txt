@@ -1278,3 +1278,4 @@ v1-10258 cavilos = Che cavilla.
 v3-3295 mostazz = Viso, volto.
 v3-10067 portaria =
 v4-4310 smodlar = Far il modello.
+v3-6418 parlar = Parlare è far uso della parola, discorrere è parlare con altri su qualche proposito, ragionare è discorrere con senno sopra un fatto od una cosa. Talora si parla in sogno e tal altra si discorre senza ragionare.
