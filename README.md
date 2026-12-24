@@ -19,9 +19,9 @@ This project exists thanks to **Mo Co' Dit** by **FuoriFuoco APS**, who digitise
 
 ## Capacchi's spellings
 
-Malaspina's spelling is from the 1850s. For 3,173 of the 4,023 words, including all the essential ones, the app and the deck also give the form found in Guglielmo Capacchi's *Dizionario italiano-parmigiano* (2 vols, Artegrafica Silva, Parma, 1992), for example *andar* → *andär* and *foèugh* → *fógh*. Where Capacchi gives a different word for the same meaning, it is listed separately, not as a spelling. The app accepts either one in typed answers.
+Malaspina's spelling is from the 1850s. For 3,605 of the 4,023 words, including all the essential ones, the app and the deck also give the form found in Guglielmo Capacchi's *Dizionario italiano-parmigiano* (2 vols, Artegrafica Silva, Parma, 1992), for example *andar* → *andär* and *foèugh* → *fógh*. Where Capacchi gives a different word for the same meaning, it is listed separately, not as a spelling. The app accepts either one in typed answers.
 
-The forms were read by eye from the [page scans published by the Parma city libraries](https://dialetto.comune.parma.it/), so some accents may be wrong: corrections are welcome in [capacchi.txt](capacchi.txt), which gives the volume and scan page of each word. Words without a Capacchi form are mostly participles, plurals and names that have no entry of their own, and the 508 words in `nuove_parole.txt`, which have not been looked up yet.
+The forms were read by eye from the [page scans published by the Parma city libraries](https://dialetto.comune.parma.it/), so some accents may be wrong: corrections are welcome in [capacchi.txt](capacchi.txt), which gives the volume and scan page of each word. Words without a Capacchi form are mostly participles, plurals, augmentatives (such as *fioròn*, a big flower) and names that have no entry of their own.
 
 Capacchi's dictionary is under copyright. Its forms are included with permission, on condition that the dictionary is credited and because this is a non-commercial project. Only the word forms are here, with no definitions, examples or scans. The permission covers Pramsan, not other uses: ask the rights holders before reusing `capacchi.txt`, or the Capacchi forms in the app data, the CSV and the deck.
 
